@@ -13,6 +13,8 @@ import Procedures from "./pages/Procedures.jsx";
 import Procedure from "./pages/Procedure.jsx";
 import Notebook from "./pages/Notebook.jsx";
 import History from "./pages/History.jsx";
+import Login, { Avatar } from "./pages/Login.jsx";
+import { useAuth } from "./lib/auth.js";
 
 const SIZES = { sm: 1, md: 1.12, lg: 1.25 };
 
@@ -32,6 +34,9 @@ export default function App() {
   const prefs = useStore((s) => s.prefs);
   const profile = useStore((s) => s.profile);
   const route = useRoute();
+  const auth = useAuth();
+  const signedIn = auth.status === "signedIn" && Boolean(auth.profile);
+  const account = auth.profile;
   const wide = useWide();
   const narrow = !wide;
   const lang = prefs.lang;
@@ -174,7 +179,7 @@ export default function App() {
     { key: "disclaimer", en: "Not medical advice", es: "No es consejo médico" },
   ].map((f) => ({ label: f[lang] || f.en, onClick: () => openInfo(f.key) }));
 
-  const ctx = { lang, t, prefs, wide, narrow, toast: showToast, openInfo, openPrefs, setPref, route };
+  const ctx = { lang, t, prefs, wide, narrow, toast: showToast, openInfo, openPrefs, setPref, route, account: signedIn ? account : null };
 
   const page = (() => {
     switch (route.name) {
@@ -194,6 +199,8 @@ export default function App() {
         return <Notebook ctx={ctx} />;
       case "history":
         return <History ctx={ctx} />;
+      case "login":
+        return <Login ctx={ctx} />;
       default:
         return <Landing ctx={ctx} />;
     }
@@ -202,17 +209,17 @@ export default function App() {
   const showDisclaimer = !prefs.disclaimerSeen;
   const profileName = profile?.displayName || (lang === "es" ? "Invitado" : "Guest");
   const profileInitials = profile?.initials || "·";
-  const profileTag = profile?.demo ? "DEMO MODE" : lang === "es" ? "SOLO ESTE NAVEGADOR" : "THIS BROWSER ONLY";
+  const goAccount = () => (route.name === "login" ? null : navigate("/login", signedIn ? undefined : { next: `#${route.path || "/home"}` }));
 
   return (
 <div data-root="" data-rm={rmAttr} style={{minHeight: "100vh", background: "#FAF9F6", color: "#27332F", fontFamily: "'DM Sans',system-ui,sans-serif", fontSize: "17px", lineHeight: "1.55", zoom: zoom}}>
 <H as="a" href="#main" data-noprint="" style={{position: "absolute", left: "-9999px", top: "8px", background: "#254D43", color: "#FAF9F6", padding: "10px 16px", borderRadius: "10px", zIndex: "100"}} focusStyle={{left: "12px"}}>Skip to main content</H>
 
 <header data-noprint="" style={{position: "sticky", top: "0", zIndex: "40", background: "rgba(250,249,246,.9)", backdropFilter: "blur(14px)", borderBottom: "1px solid #E4E9E2", filter: filt}}>
-<div style={{maxWidth: "1280px", margin: "0 auto", padding: "12px 24px", display: "flex", alignItems: "center", gap: "16px"}}>
+<div style={{maxWidth: "1280px", margin: "0 auto", padding: wide ? "12px 24px" : "10px 14px", display: "flex", alignItems: "center", gap: wide ? "16px" : "8px"}}>
 <button onClick={goHome} aria-label="CareBridge home" style={{display: "flex", alignItems: "center", gap: "10px", background: "none", border: "none", cursor: "pointer", padding: "4px", color: "#254D43"}}>
 <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#254D43"></rect><path d="M7.5 21.5 Q16 8 24.5 21.5" stroke="#A8BFA8" strokeWidth="2.6" fill="none" strokeLinecap="round"></path><circle cx="7.5" cy="21.5" r="2.8" fill="#E9B8A6"></circle><circle cx="24.5" cy="21.5" r="2.8" fill="#FAF9F6"></circle></svg>
-<span style={{fontSize: "21px", fontWeight: "700", letterSpacing: "-.03em"}}>Care<span style={{fontWeight: "500", color: "#3F6E6A"}}>Bridge</span></span>
+<span className="cb-wordmark" style={{fontSize: "21px", fontWeight: "700", letterSpacing: "-.03em"}}>Care<span style={{fontWeight: "500", color: "#3F6E6A"}}>Bridge</span></span>
 </button>
 {(wide) && (<>
 <nav aria-label="Primary" style={{display: "flex", gap: "2px", marginLeft: "12px"}}>
@@ -221,7 +228,7 @@ export default function App() {
 </React.Fragment>))}
 </nav>
 </>)}
-<div style={{marginLeft: "auto", display: "flex", alignItems: "center", gap: "8px"}}>
+<div style={{marginLeft: "auto", display: "flex", alignItems: "center", gap: wide ? "8px" : "6px", flexShrink: 0}}>
 <div role="group" aria-label="Language" style={{display: "flex", background: "#EEF2EC", borderRadius: "999px", padding: "3px"}}>
 {(langOpts).map((l, __i) => (<React.Fragment key={__i}>
 <button aria-pressed={l.on} onClick={l.onClick} style={{border: "none", borderRadius: "999px", padding: "6px 11px", fontSize: "13px", fontWeight: "600", cursor: "pointer", background: l.bg, color: l.fg}}>{l.label}</button>
@@ -231,12 +238,10 @@ export default function App() {
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="1.8"></circle><path d="M5 8.5l7 1.5 7-1.5"></path><path d="M12 10v5"></path><path d="M9 21l3-6 3 6"></path></svg>
 {(wide) && (<><span>{t.a11y}</span></>)}
 </H>
-{(wide) && (<>
-<div title="Fictional demo profile" style={{display: "flex", alignItems: "center", gap: "8px", padding: "4px 12px 4px 4px", borderRadius: "999px", background: "#EAF2EB"}}>
-<span aria-hidden="true" style={{width: "30px", height: "30px", borderRadius: "50%", background: "#E9B8A6", display: "grid", placeItems: "center", fontWeight: "700", fontSize: "13px", color: "#27332F"}}>{profileInitials}</span>
-<span style={{fontSize: "13px", lineHeight: "1.15"}}><span style={{display: "block", fontWeight: "600"}}>{profileName}</span><span style={{fontFamily: "'DM Mono',monospace", fontSize: "10.5px", letterSpacing: ".06em", color: "#3F6E6A"}}>{profileTag}</span></span>
-</div>
-</>)}
+<H as="button" onClick={goAccount} aria-label={signedIn ? `${account.name}: ${lang === "es" ? "cuenta" : "account"}` : lang === "es" ? "Iniciar sesión" : "Sign in"} title={signedIn ? account.email : undefined} style={{display: "flex", alignItems: "center", gap: "8px", padding: wide ? "4px 12px 4px 4px" : "4px", borderRadius: "999px", background: "#EAF2EB", border: "none", cursor: "pointer", color: "#27332F"}} hover={{background: "#DDE9DE"}}>
+{signedIn ? <Avatar profile={account} size={30} /> : <span aria-hidden="true" style={{width: "30px", height: "30px", borderRadius: "50%", background: "#E9B8A6", display: "grid", placeItems: "center", fontWeight: "700", fontSize: "13px", color: "#27332F"}}>{profileInitials}</span>}
+{(wide) && (<><span style={{fontSize: "13px", lineHeight: "1.15", textAlign: "left"}}><span style={{display: "block", fontWeight: "600", maxWidth: "150px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}}>{signedIn ? account.name : profileName}</span><span style={{fontFamily: "'DM Mono',monospace", fontSize: "10.5px", letterSpacing: ".06em", color: "#3F6E6A"}}>{signedIn ? (lang === "es" ? "CON GOOGLE" : "SIGNED IN") : lang === "es" ? "INICIAR SESIÓN →" : "SIGN IN →"}</span></span></>)}
+</H>
 </div>
 </div>
 </header>

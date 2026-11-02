@@ -20,6 +20,10 @@ export default function Dashboard({ ctx }) {
   const questions = useStore((s) => s.questions);
   const recent = useStore((s) => s.recent);
   const history = useStore((s) => s.history || []);
+  const profile = useStore((s) => s.profile);
+  const demoData = Boolean(profile?.demo);
+  const firstName = ctx.account?.firstName || (profile?.demo ? profile.displayName.split(" ")[0] : "");
+  const hello = firstName ? (lang === "es" ? `Hola de nuevo, ${firstName}` : `Welcome back, ${firstName}`) : lang === "es" ? "Bienvenido" : "Welcome";
   const [tipIdx, setTipIdx] = useState(() => new Date().getDate() % TIPS.length);
   const es = lang === "es";
 
@@ -93,7 +97,7 @@ export default function Dashboard({ ctx }) {
 <main style={{maxWidth: "1280px", margin: "0 auto", padding: "44px 24px 110px", animation: "cbUp .35s ease"}}>
 <div style={{display: "flex", flexWrap: "wrap", gap: "16px", justifyContent: "space-between", alignItems: "flex-end"}}>
 <div>
-<div style={{display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap"}}><span style={{fontSize: "17px", color: "#3F6E6A", fontWeight: "500"}}>{t.dash.hello}</span><span style={{fontFamily: "'DM Mono',monospace", fontSize: "11px", letterSpacing: ".06em", background: "#F6E3DB", color: "#7A3E2B", padding: "4px 9px", borderRadius: "999px"}}>DEMO DATA · FICTIONAL PROFILE</span></div>
+<div style={{display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap"}}><span style={{fontSize: "17px", color: "#3F6E6A", fontWeight: "500"}}>{hello}</span>{(demoData) && (<><span style={{fontFamily: "'DM Mono',monospace", fontSize: "11px", letterSpacing: ".06em", background: "#F6E3DB", color: "#7A3E2B", padding: "4px 9px", borderRadius: "999px"}}>{es ? "DATOS DE DEMOSTRACIÓN" : "DEMO DATA · FICTIONAL PROFILE"}</span></>)}</div>
 <h1 style={{margin: "10px 0 0", fontSize: "clamp(36px,4.6vw,60px)", lineHeight: "1.02", letterSpacing: "-.04em", fontWeight: "600", color: "#254D43", textWrap: "balance"}}>{t.dash.title}</h1>
 <p style={{margin: "12px 0 0", color: "#55635E", fontSize: "18px"}}>{t.dash.sub}</p>
 </div>

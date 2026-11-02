@@ -1,8 +1,10 @@
 # Supabase plan (authentication + storage)
 
-**Status: planned, not active.** The prototype keeps all data in the browser's
-`localStorage` and starts with a fictional demo profile ("Maya R."). Nothing is
-sent to a database.
+**Status: sign-in is live; storage is planned.** Users can sign in with Google
+through Supabase Auth (`src/lib/auth.js`, `src/pages/Login.jsx`), and the app
+shows their name and photo from `user_metadata`. All notebook data still lives
+in the browser's `localStorage`, and logged-out visitors start with a fictional
+demo profile ("Maya R."). No health data is sent to the database.
 
 ## Why wait
 
@@ -20,8 +22,8 @@ a system that holds health information. Before that happens the team should:
 
 ### Auth
 
-- Supabase Auth with email magic link (no passwords to manage). Optional
-  passkeys later.
+- **Live:** Supabase Auth with Google (PKCE flow). Setup steps are in the
+  README. Email magic link or passkeys could be added later.
 - The browser uses only `VITE_SUPABASE_URL` and the **publishable anon key**.
   The service role key never goes in frontend code or in `VITE_*` variables.
 - A guest mode stays available: the current local-only storage.
@@ -63,11 +65,11 @@ adapter.clear() -> Promise<void>
 
 Steps:
 
-1. `npm install @supabase/supabase-js` and add `src/data/supabaseAdapter.js`
+1. (`@supabase/supabase-js` is already installed and the client is in
+   `src/lib/auth.js`.) Add `src/data/supabaseAdapter.js`
    that implements `load/save/clear` by reading and upserting the tables above.
 2. In `src/main.jsx`, call `initStore(supabaseAdapter)` when a user is signed in,
    and keep `initStore(localAdapter)` for guests.
 3. Offer a one-time "copy my local notebook to my account" step on first sign-in.
-4. Add `https://<project>.supabase.co` to `connect-src` in the CSP in
-   `netlify.toml`.
+4. (Done: the project URL is already in `connect-src` in `netlify.toml`.)
 5. Run Supabase's security advisor and confirm RLS is on for every table.

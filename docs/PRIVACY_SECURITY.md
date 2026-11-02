@@ -11,6 +11,7 @@ be described as HIPAA compliant.** Use fictional data when demoing it.
 | Appointment details, concerns, timeline, questions, notes | The browser's `localStorage`, on that device only | No |
 | Saved topics and procedures | `localStorage` (URL and title only) | No |
 | Health history: diagnoses, tests, results and notes the user types | `localStorage` only | No. Only the name typed in the search box goes to MedlinePlus to find a match, and only the matched page's URL or lab code is used afterwards |
+| Google account (only if the user signs in) | Supabase Auth stores the account (email, name, photo URL from Google). The browser keeps the session token in `localStorage` | Yes, to Google and Supabase, only when the user chooses "Continue with Google". No health data is sent |
 | Search words typed in the library | Sent to CareBridge's `/api/medlineplus`, which forwards them to the NLM search service | Yes, to NLM, with no identity attached |
 | A medical word for "Explain in simpler words" (if AI is on) | `/api/ai` → Anthropic | Yes, only the screened word |
 | Topic URL for "Explain the whole topic in simpler words" (if AI is on) | `/api/ai`. The server fetches the MedlinePlus text and sends it to Anthropic | Yes, no user text |
@@ -26,7 +27,7 @@ only the information the user chooses to enter.
 - **No secrets in the frontend.** API keys are read only inside Netlify
   Functions. `.env` is git-ignored, and only `.env.example` is committed.
 - **Content Security Policy** in `netlify.toml`: scripts only from the site
-  itself, `connect-src 'self'`, no framing (`frame-ancestors 'none'`), plus HSTS,
+  itself, `connect-src 'self'` plus the Supabase project URL for sign-in, images only from the site and Google profile photos, no framing (`frame-ancestors 'none'`), plus HSTS,
   `nosniff`, a strict referrer policy and a locked-down Permissions-Policy.
 - **No third-party HTML.** MedlinePlus summaries are parsed on the server into
   plain text blocks. React renders text only, and the app never uses
@@ -50,8 +51,10 @@ anything as normal or abnormal, or sends the value anywhere.
 - `localStorage` is not encrypted, and anyone using the same browser profile can
   read it. The app tells users not to enter real personal health information.
 - Rate limits are per function instance, not global.
-- There are no accounts yet. See [SUPABASE_PLAN.md](SUPABASE_PLAN.md) for what
-  has to happen before server storage.
+- Accounts are sign-in only. Signing in shows the user's name and photo, but
+  their data is not saved to an account and does not follow them to another
+  device. See [SUPABASE_PLAN.md](SUPABASE_PLAN.md) for what has to happen before
+  server storage.
 
 ## Before any real-patient use
 

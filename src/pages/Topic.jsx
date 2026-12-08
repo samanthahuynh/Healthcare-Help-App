@@ -172,13 +172,13 @@ export default function Topic({ ctx }) {
   const condSaved = isSaved;
   const saveBtnBg = isSaved ? "#EAF2EB" : "transparent";
   const saveFill = isSaved ? "currentColor" : "none";
-  const saveLabel = isSaved ? (es ? "Guardado" : "Saved") : es ? "Guardar en el cuaderno" : "Save to Notebook";
+  const saveLabel = isSaved ? (es ? "Guardado" : "Saved") : es ? "Guardar en Mis notas" : "Save to My notes";
   const toggleSaveCond = () => {
     update((s) => ({
       ...s,
       savedTopics: isSaved ? s.savedTopics.filter((x) => slugOf(x.url) !== slug) : [{ url: topic.url, title: topic.title, groups: topic.groups, lang: topic.lang, savedAt: new Date().toISOString() }, ...s.savedTopics],
     }));
-    toast(isSaved ? (es ? "Quitado del cuaderno" : "Removed from Notebook") : es ? "Guardado en el cuaderno" : "Saved to Notebook");
+    toast(isSaved ? (es ? "Quitado de Mis notas" : "Removed from My notes") : es ? "Guardado en Mis notas" : "Saved to My notes");
   };
 
   const qTexts = TOPIC_QUESTIONS.map((q) => fillTopic(q[lang] || q.en, topic.title));
@@ -279,7 +279,6 @@ export default function Topic({ ctx }) {
 </div>
 <div style={{display: "flex", gap: "10px", flexWrap: "wrap"}}>
 <H as="button" onClick={toggleSaveCond} aria-pressed={condSaved} style={{display: "inline-flex", alignItems: "center", gap: "8px", background: saveBtnBg, color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "12px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}><svg width="18" height="18" viewBox="0 0 24 24" fill={saveFill} stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg>{saveLabel}</H>
-<H as="button" onClick={goQsTab} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "12px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{t.c.prepare}</H>
 <H as="button" onClick={startPrep} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "13px 20px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#1B3B33"}}>{es ? "Preparar mi cita →" : "Prepare for my appointment →"}</H>
 </div>
 </div>

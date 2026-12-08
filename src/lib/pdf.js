@@ -17,7 +17,7 @@ const L = {
   en: {
     title: "Appointment preparation sheet",
     prepared: "Prepared",
-    demo: "Demo patient (fictional data)",
+    patient: "Patient",
     details: "Appointment details",
     date: "Date",
     time: "Time",
@@ -44,7 +44,7 @@ const L = {
   es: {
     title: "Hoja de preparación para la cita",
     prepared: "Preparada",
-    demo: "Paciente de demostración (datos ficticios)",
+    patient: "Paciente",
     details: "Datos de la cita",
     date: "Fecha",
     time: "Hora",
@@ -73,7 +73,7 @@ const L = {
 /** Replace characters the built-in PDF fonts can't draw. */
 const safe = (s = "") => String(s).replace(/[★☆]/g, "*").replace(/→/g, "->").replace(/[^\n -ÿ–—‘’“”…•]/g, "");
 
-export async function buildVisitPdf({ appointment, questions, history = [], lang = "en", demo = false, optionLabel = (v) => v }) {
+export async function buildVisitPdf({ appointment, questions, history = [], lang = "en", name = "", optionLabel = (v) => v }) {
   const { jsPDF } = await import("jspdf");
   const t = L[lang] || L.en;
   const doc = new jsPDF({ unit: "pt", format: "letter" });
@@ -135,7 +135,7 @@ export async function buildVisitPdf({ appointment, questions, history = [], lang
   const today = new Date().toLocaleDateString(lang === "es" ? "es-US" : "en-US", { month: "long", day: "numeric", year: "numeric" });
   font("normal", 10);
   color([220, 232, 220]);
-  doc.text(safe(`${t.prepared} ${today}${demo ? ` · ${t.demo}` : ""}`), W - M, 58, { align: "right" });
+  doc.text(safe(`${name ? `${t.patient}: ${name} · ` : ""}${t.prepared} ${today}`), W - M, 58, { align: "right" });
   y = 102;
 
   // Details grid (2 columns)

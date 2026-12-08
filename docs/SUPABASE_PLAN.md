@@ -4,7 +4,7 @@
 through Supabase Auth (`src/lib/auth.js`, `src/pages/Login.jsx`), and the app
 shows their name and photo from `user_metadata`. All notebook data still lives
 in the browser's `localStorage`, and logged-out visitors start with a fictional
-demo profile ("Maya R."). No health data is sent to the database.
+name typed on the Get started screen. No health data is sent to the database.
 
 ## Why wait
 

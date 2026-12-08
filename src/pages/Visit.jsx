@@ -217,12 +217,12 @@ export default function Visit({ ctx }) {
       ...s,
       questionLists: [{ id: uid(), title: `${es ? "Preguntas para" : "Questions for"} ${visit.date ? formatDate(visit.date, lang, { month: "short", day: "numeric" }) : es ? "mi cita" : "my visit"}`, questions: orderedQuestions(s.questions).map(({ text, priority }) => ({ text, priority })), createdAt: new Date().toISOString() }, ...s.questionLists],
     }));
-    toast(es ? "Lista guardada en el cuaderno" : "List saved to Notebook");
+    toast(es ? "Lista guardada en Mis notas" : "List saved to My notes");
   };
 
   // --- step 4: sheet ---
   const todayLabel = new Date().toLocaleDateString(lang === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", year: "numeric" }).toUpperCase();
-  const sheetWho = profile?.demo ? (es ? "PACIENTE DE DEMOSTRACIÓN" : "DEMO PATIENT") : "";
+  const sheetWho = profile?.displayName ? `${es ? "PACIENTE" : "PATIENT"}: ${profile.displayName.toUpperCase()}` : "";
   const typeLabel = (es && OPTION_ES[visit.type]) || visit.type;
   const sheetDetails = [
     { k: es ? "Fecha" : "Date", v: visit.date ? formatDate(visit.date, lang, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "—" },
@@ -243,7 +243,7 @@ export default function Visit({ ctx }) {
     if (pdfBusy) return;
     setPdfBusy(true);
     try {
-      const name = await downloadVisitPdf({ appointment: visit, questions, history: healthHistory, lang, demo: Boolean(profile?.demo), optionLabel });
+      const name = await downloadVisitPdf({ appointment: visit, questions, history: healthHistory, lang, name: profile?.displayName || "", optionLabel });
       toast(es ? `PDF descargado: ${name}` : `PDF downloaded: ${name}`);
     } catch (e) {
       console.error(e);
@@ -257,7 +257,7 @@ export default function Visit({ ctx }) {
       ...s,
       visitSheets: [{ id: uid(), title: `${es ? "Hoja de la cita" : "Visit sheet"} · ${visit.date ? formatDate(visit.date, lang, { month: "short", day: "numeric" }) : todayLabel}`, snapshot: { appointment: s.appointment, questions: orderedQuestions(s.questions) }, createdAt: new Date().toISOString() }, ...s.visitSheets],
     }));
-    toast(es ? "Hoja guardada en el cuaderno" : "Visit sheet saved to Notebook");
+    toast(es ? "Hoja guardada en Mis notas" : "Visit sheet saved to My notes");
   };
 
   // --- stepper ---
@@ -295,11 +295,11 @@ export default function Visit({ ctx }) {
 
   return (
 <>
-<main data-printwrap="" style={{maxWidth: "1120px", margin: "0 auto", padding: "40px 24px 110px", animation: "cbUp .35s ease"}}>
+<main data-printwrap="" style={{maxWidth: "860px", margin: "0 auto", padding: "40px 24px 110px", animation: "cbUp .35s ease"}}>
 <div data-noprint="">
-<div style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", letterSpacing: ".08em", textTransform: "uppercase", color: "#3F6E6A"}}>{t.visit.eyebrow}</div>
-<h1 style={{margin: "10px 0 0", fontSize: "clamp(34px,4.4vw,56px)", lineHeight: "1.02", letterSpacing: "-.04em", fontWeight: "600", color: "#254D43"}}>{t.visit.title}</h1>
-<ol aria-label="Preparation progress" style={{listStyle: "none", margin: "30px 0 0", padding: "0", display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: "8px"}}>
+<h1 style={{margin: "0", fontSize: "clamp(32px,5vw,44px)", lineHeight: "1.15", letterSpacing: "-.02em", fontWeight: "700", color: "#254D43"}}>{t.visit.title}</h1>
+<p style={{margin: "10px 0 0", fontSize: "19px", fontWeight: "700", color: "#3F6E6A"}}>{es ? `Paso ${step} de 4: ${LABELS[step - 1]}` : `Step ${step} of 4: ${LABELS[step - 1]}`}</p>
+<ol aria-label={es ? "Pasos" : "Steps"} style={{listStyle: "none", margin: "16px 0 0", padding: "0", display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: "8px"}}>
 {(stepper).map((s, __i) => (<React.Fragment key={__i}>
 <li style={{display: "flex", flexDirection: "column", gap: "10px"}}><div style={{height: "6px", borderRadius: "9px", background: s.bar, transition: "background .3s"}}></div>
 <button onClick={s.onClick} aria-current={s.cur} style={{display: "flex", alignItems: "center", gap: "10px", background: "none", border: "none", padding: "4px 0", cursor: "pointer", textAlign: "left"}}><span style={{width: "30px", height: "30px", borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", fontSize: "14px", fontWeight: "700", background: s.cBg, color: s.cFg}}>{s.mark}</span>{(wide) && (<><span style={{fontSize: "15px", fontWeight: s.fw, color: s.fg}}>{s.label}</span></>)}</button></li>
@@ -316,8 +316,8 @@ export default function Visit({ ctx }) {
 {(step1) && (<>
 <section aria-labelledby="s1h" style={{marginTop: "30px", background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "28px", padding: "clamp(22px,4vw,40px)"}}>
 <h2 id="s1h" style={{margin: "0", fontSize: "28px", letterSpacing: "-.025em", fontWeight: "600"}}>{es ? "Datos de la cita" : "Appointment details"}</h2>
-<p style={{margin: "6px 0 24px", color: "#55635E"}}>{es ? "Solo lo básico. Los campos con * se necesitan para la hoja de la cita. Se guarda solo en este navegador: no escriba su nombre completo ni otros datos que lo identifiquen." : "Just the basics. Fields marked * are needed for your visit sheet. Saved only in this browser, so please leave out your full name and other identifying details."}</p>
-<div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,240px),1fr))", gap: "18px"}}>
+<p style={{margin: "6px 0 24px", color: "#55635E"}}>{es ? "Solo lo básico. Los campos con * se necesitan para la hoja de la cita. Se guarda solo en este teléfono o computadora. No escriba números de identificación ni otros datos privados." : "Just the basics. Fields marked * are needed for your visit sheet. Saved only on this phone or computer. Please leave out ID numbers and other private details."}</p>
+<div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: "18px"}}>
 <div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-date" style={{fontWeight: "600"}}>{es ? "Fecha de la cita *" : "Appointment date *"}</label><input id="v-date" type="date" value={visit.date} onChange={setV.date} aria-invalid={errDate} aria-describedby="v-date-err" style={{padding: "14px 16px", borderRadius: "14px", border: `1.5px solid ${dateBd}`, background: "#FAFBF8", fontSize: "17px"}} />{(errDate) && (<><span id="v-date-err" role="alert" style={{color: "#8A3A22", fontSize: "14.5px"}}>{errors.date}</span></>)}</div>
 <div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-time" style={{fontWeight: "600"}}>{es ? "Hora" : "Time"}</label><input id="v-time" type="time" value={visit.time} onChange={setV.time} style={{padding: "14px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "17px"}} /></div>
 <div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-type" style={{fontWeight: "600"}}>{es ? "Tipo de cita" : "Appointment type"}</label><select id="v-type" value={visit.type} onChange={setV.type} style={{padding: "14px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "17px"}}><option value="New patient">{es ? "Paciente nuevo" : "New patient"}</option><option value="Follow-up">{es ? "Seguimiento" : "Follow-up"}</option><option value="Annual checkup">{es ? "Chequeo anual" : "Annual checkup"}</option><option value="Telehealth">{es ? "Telesalud" : "Telehealth"}</option><option value="Test or procedure consult">{es ? "Consulta de prueba o procedimiento" : "Test or procedure consult"}</option></select></div>
@@ -371,7 +371,7 @@ export default function Visit({ ctx }) {
 <section aria-labelledby="s3h" style={{marginTop: "30px"}}>
 <div style={{display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "12px", alignItems: "flex-end", marginBottom: "18px"}}>
 <div><h2 id="s3h" style={{margin: "0", fontSize: "28px", letterSpacing: "-.025em", fontWeight: "600"}}>{es ? "Generador de preguntas" : "Question builder"}</h2><p style={{margin: "6px 0 0", color: "#55635E"}}>{es ? "Elija sugerencias, escriba las suyas y ponga primero las más importantes." : "Pick suggestions, write your own, then put the most important first."}</p></div>
-<H as="button" onClick={saveQList} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "11px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{es ? "Guardar lista en el cuaderno" : "Save list to Notebook"}</H>
+<H as="button" onClick={saveQList} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "11px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{es ? "Guardar lista en Mis notas" : "Save list to My notes"}</H>
 </div>
 <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,400px),1fr))", gap: "18px", alignItems: "start"}}>
 <div style={{background: "#EAF2EB", borderRadius: "28px", padding: "22px"}}>
@@ -423,8 +423,8 @@ export default function Visit({ ctx }) {
 
 {(step4) && (<>
 <div data-noprint="" style={{marginTop: "30px", display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "space-between", alignItems: "center"}}>
-<p style={{margin: "0", color: "#55635E", maxWidth: "520px"}}>{es ? "Su hoja está lista. Descárguela como PDF para imprimirla o mostrarla en su teléfono, y guárdela en su cuaderno." : "Your visit sheet is ready. Download it as a PDF to print or show on your phone, and save it to your Notebook."}</p>
-<div style={{display: "flex", gap: "10px", flexWrap: "wrap"}}><H as="button" onClick={saveSheet} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "12px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{es ? "Guardar en el cuaderno" : "Save to Notebook"}</H><H as="button" onClick={printSheet} disabled={pdfBusy} aria-busy={pdfBusy} style={{opacity: pdfBusy ? 0.7 : 1, display: "inline-flex", alignItems: "center", gap: "8px", background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "13px 20px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#1B3B33"}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>{pdfBusy ? (es ? "Creando PDF…" : "Creating PDF…") : es ? "Descargar PDF" : "Download PDF"}</H></div>
+<p style={{margin: "0", color: "#55635E", maxWidth: "520px"}}>{es ? "Su hoja está lista. Descárguela como PDF para imprimirla o mostrarla en su teléfono, y guárdela en Mis notas." : "Your visit sheet is ready. Download it as a PDF to print or show on your phone, and save it to My notes."}</p>
+<div style={{display: "flex", gap: "10px", flexWrap: "wrap"}}><H as="button" onClick={saveSheet} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "12px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{es ? "Guardar en Mis notas" : "Save to My notes"}</H><H as="button" onClick={printSheet} disabled={pdfBusy} aria-busy={pdfBusy} style={{opacity: pdfBusy ? 0.7 : 1, display: "inline-flex", alignItems: "center", gap: "8px", background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "13px 20px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#1B3B33"}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>{pdfBusy ? (es ? "Creando PDF…" : "Creating PDF…") : es ? "Descargar PDF" : "Download PDF"}</H></div>
 </div>
 <article data-sheet="" aria-label="Appointment preparation sheet" style={{marginTop: "20px", background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "24px", padding: "clamp(24px,5vw,56px)", boxShadow: "0 30px 60px -40px rgba(37,77,67,.45)", color: "#27332F"}}>
 <header style={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", borderBottom: "2px solid #254D43", paddingBottom: "18px"}}>
@@ -446,7 +446,7 @@ export default function Visit({ ctx }) {
 {(noQs) && (<><p style={{margin: "0", color: "#55635E"}}>{es ? "Todavía no hay preguntas." : "No questions yet."}</p></>)}
 </section>
 <section style={{marginTop: "28px", breakInside: "avoid"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>{es ? "Notas durante mi cita" : "Notes during my visit"}</h2><div style={{display: "flex", flexDirection: "column"}}><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span></div></section>
-<footer style={{marginTop: "28px", paddingTop: "14px", borderTop: "1px solid #E2E8E0", fontSize: "12.5px", color: "#55635E"}}>{es ? "Preparado por el paciente con CareBridge (demo). Esta hoja contiene notas escritas por el paciente para conversar y no es un expediente médico ni consejo médico. En una emergencia, llame al 911." : "Prepared by the patient with CareBridge (demo). This sheet contains patient-entered notes for discussion and is not a medical record or medical advice. In an emergency, call 911."}</footer>
+<footer style={{marginTop: "28px", paddingTop: "14px", borderTop: "1px solid #E2E8E0", fontSize: "12.5px", color: "#55635E"}}>{es ? "Preparado por el paciente con CareBridge. Esta hoja contiene notas escritas por el paciente para conversar y no es un expediente médico ni consejo médico. En una emergencia, llame al 911." : "Prepared by the patient with CareBridge. This sheet contains patient-entered notes for discussion and is not a medical record or medical advice. In an emergency, call 911."}</footer>
 </article>
 </>)}
 

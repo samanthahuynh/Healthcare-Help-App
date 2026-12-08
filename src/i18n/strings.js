@@ -4,17 +4,17 @@
 // Spanish edition (MedlinePlus en español), which the library loads directly.
 
 export const en = {
-  a11y: "Accessibility",
-  nav: { home: "Home", understand: "Understand", visit: "My Visit", next: "Next Steps", notebook: "Notebook" },
+  a11y: "Settings",
+  nav: { home: "Home", understand: "Learn", visit: "My visit", next: "Surgery guides", notebook: "My notes" },
   dash: {
-    hello: "Welcome back, Maya",
+    hello: "Welcome back",
     title: "What would you like to do today?",
     sub: "Pick up where you left off, or start something new.",
   },
   und: {
     eyebrow: "Understand · Health library",
-    title: "Health topics from trusted sources, explained your way.",
-    search: "Search MedlinePlus health topics, e.g. carpal tunnel",
+    title: "Learn about a health problem",
+    search: "Search for a health problem",
   },
   c: {
     prepare: "Prepare questions for my visit",
@@ -36,26 +36,26 @@ export const en = {
     related: "Related procedure guides",
     disclaimer: "CareBridge is for education only. It does not diagnose conditions or replace advice from your healthcare team.",
   },
-  visit: { eyebrow: "My Visit · Appointment preparation", title: "Get ready for your appointment." },
+  visit: { eyebrow: "My visit", title: "Get ready for your appointment" },
   next: { eyebrow: "Next Steps · Procedures & recovery", title: "Know what to expect." },
-  nb: { eyebrow: "Notebook", title: "Everything you’ve saved, in one place." },
+  nb: { eyebrow: "My notes", title: "My notes and questions" },
   disclaimerBar: "CareBridge explains health information and helps you prepare for visits. It does not diagnose and only uses what you choose to enter.",
   disclaimerMore: "Learn more",
   dismiss: "Got it",
 };
 
 export const es = {
-  a11y: "Accesibilidad",
-  nav: { home: "Inicio", understand: "Entender", visit: "Mi cita", next: "Próximos pasos", notebook: "Cuaderno" },
+  a11y: "Ajustes",
+  nav: { home: "Inicio", understand: "Aprender", visit: "Mi cita", next: "Guías de cirugía", notebook: "Mis notas" },
   dash: {
-    hello: "Bienvenida de nuevo, Maya",
+    hello: "Bienvenido de nuevo",
     title: "¿Qué le gustaría hacer hoy?",
     sub: "Continúe donde lo dejó o empiece algo nuevo.",
   },
   und: {
     eyebrow: "Entender · Biblioteca de salud",
-    title: "Temas de salud de fuentes confiables, explicados a su manera.",
-    search: "Busque temas en MedlinePlus, p. ej. túnel carpiano",
+    title: "Aprender sobre un problema de salud",
+    search: "Buscar un problema de salud",
   },
   c: {
     prepare: "Preparar preguntas para mi cita",
@@ -77,9 +77,9 @@ export const es = {
     related: "Guías de procedimientos relacionadas",
     disclaimer: "CareBridge es solo para educación. No diagnostica enfermedades ni reemplaza los consejos de su equipo de salud.",
   },
-  visit: { eyebrow: "Mi cita · Preparación", title: "Prepárese para su cita." },
+  visit: { eyebrow: "Mi cita", title: "Prepárese para su cita" },
   next: { eyebrow: "Próximos pasos · Procedimientos y recuperación", title: "Sepa qué esperar." },
-  nb: { eyebrow: "Cuaderno", title: "Todo lo que ha guardado, en un solo lugar." },
+  nb: { eyebrow: "Mis notas", title: "Mis notas y preguntas" },
   disclaimerBar: "CareBridge explica información de salud y le ayuda a prepararse para sus citas. No hace diagnósticos y solo usa lo que usted decide escribir.",
   disclaimerMore: "Más información",
   dismiss: "Entendido",

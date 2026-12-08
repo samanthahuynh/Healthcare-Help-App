@@ -23,3 +23,11 @@ button, a { -webkit-tap-highlight-color: rgba(37, 77, 67, 0.12); }
 @media (max-width: 419px) {
   .cb-wordmark { display: none; }
 }
+
+/* Readability for older adults: the template's small all-caps monospace labels
+   become regular, sentence-style text at a readable size. */
+[style*="DM Mono"] { font-family: inherit !important; letter-spacing: normal !important; text-transform: none !important; font-size: max(15px, 1em) !important; font-weight: 600; }
+
+/* Form fields need a clearly visible edge (WCAG 1.4.11, 3:1 against the page). */
+input:not([type="checkbox"]):not([type="radio"]):not([aria-invalid="true"]), select, textarea:not([aria-invalid="true"]) { border-color: #7F8F88 !important; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: #254D43 !important; }

@@ -7,7 +7,7 @@ All data in this demo is fictional. Say so once at the start.
 1. Open the live site, https://carebrdge.netlify.app/, in Chrome (or `npm run dev` → http://localhost:5173).
 2. **Notebook → Delete all data… → Yes, delete.** This gives a clean start with no demo profile.
 3. Set **Accessibility → Text size → Larger** if the room is big.
-4. Optional, for the clinic part: open `#/clinic` and type your Netlify address into **App address** so the QR code works on a real phone. Download the flyer once to check.
+4. Optional, for the clinic part: open `#/clinic`. The QR code already points at https://carebrdge.netlify.app/, even when you run the app locally. Download the flyer once to check.
 5. Keep a second tab open on `#/clinic` so you can switch to it without typing.
 
 If Wi-Fi fails, the patient journey still works: CareBridge shows its saved copy of the MedlinePlus carpal tunnel pages with a note that says so. Only other topics need a live connection.

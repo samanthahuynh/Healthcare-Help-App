@@ -13,6 +13,7 @@ import Procedure from "./pages/Procedure.jsx";
 import ReleaseGuide from "./pages/ReleaseGuide.jsx";
 import Clinic from "./pages/Clinic.jsx";
 import Start from "./pages/Start.jsx";
+import Landing from "./pages/Landing.jsx";
 import Notebook from "./pages/Notebook.jsx";
 import History from "./pages/History.jsx";
 import Login from "./pages/Login.jsx";
@@ -170,19 +171,24 @@ export default function App() {
 
 
   const footLinks = [
-    { key: "about", en: "About", es: "Acerca de" },
+    { key: "about", en: "About CareBridge", es: "Acerca de CareBridge", go: "/about" },
     { key: "privacy", en: "Privacy", es: "Privacidad" },
     { key: "sources", en: "Sources", es: "Fuentes" },
     { key: "disclaimer", en: "Not medical advice", es: "No es consejo médico" },
-  ].map((f) => ({ label: f[lang] || f.en, onClick: () => openInfo(f.key) }));
+  ].map((f) => ({ label: f[lang] || f.en, onClick: () => (f.go ? navigate(f.go) : openInfo(f.key)) }));
 
   const ctx = { lang, t, prefs, wide, narrow, toast: showToast, openInfo, openPrefs, setPref, route, account: signedIn ? account : null };
 
   // First visit (setup not finished): the home, landing and clinic-invite links open the
   // short "Get started" steps. Links to a specific topic or guide still open directly.
-  const needsStart = route.name === "start" || (!(prefs.started && profile) && ["landing", "home", "welcome"].includes(route.name));
+  // A first visit to the home page shows "Our goal" first; a clinic invite link
+  // (#/welcome) goes straight to the setup steps.
+  const isSetUp = Boolean(prefs.started && profile);
+  const needsStart = route.name === "start" || (!isSetUp && route.name === "welcome");
+  const showLanding = route.name === "about" || (!isSetUp && ["landing", "home"].includes(route.name));
   const page = (() => {
     if (needsStart) return <Start ctx={ctx} />;
+    if (showLanding) return <Landing ctx={ctx} started={isSetUp} />;
     switch (route.name) {
       case "home":
         return <Dashboard ctx={ctx} />;
@@ -209,7 +215,7 @@ export default function App() {
     }
   })();
 
-  const showDisclaimer = !prefs.disclaimerSeen && !needsStart;
+  const showDisclaimer = !prefs.disclaimerSeen && !needsStart && !showLanding;
   const goAccount = () => {
     setPrefsOpen(false);
     navigate("/login", signedIn ? undefined : { next: `#${route.path || "/home"}` });
@@ -221,7 +227,7 @@ export default function App() {
     setName(nameDraft);
     showToast(lang === "es" ? "Nombre guardado" : "Name saved");
   };
-  const showNav = !needsStart;
+  const showNav = !needsStart && !(showLanding && !isSetUp);
 
   return (
 <div data-root="" data-rm={rmAttr} style={{minHeight: "100vh", background: "#FAF9F6", color: "#27332F", fontFamily: "'DM Sans',system-ui,sans-serif", fontSize: "17px", lineHeight: "1.55", zoom: zoom}}>

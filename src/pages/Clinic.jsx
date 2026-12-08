@@ -41,10 +41,19 @@ function Bars({ rows, lang, label }) {
   );
 }
 
+// The live site. The QR code points here when the app runs on localhost,
+// so a phone can always open it.
+export const LIVE_SITE_URL = "https://carebrdge.netlify.app/";
+
+function defaultBase() {
+  const here = `${window.location.origin}${window.location.pathname}`;
+  return /localhost|127\.0\.0\.1/.test(here) ? LIVE_SITE_URL : here;
+}
+
 export default function Clinic({ ctx }) {
   const { lang, toast } = ctx;
   const es = lang === "es";
-  const [base, setBase] = useState(() => `${window.location.origin}${window.location.pathname}`);
+  const [base, setBase] = useState(defaultBase);
   const [qr, setQr] = useState({ status: "loading" });
   const [busy, setBusy] = useState(false);
   const url = useMemo(() => inviteUrl(base), [base]);
@@ -175,7 +184,7 @@ export default function Clinic({ ctx }) {
             <input id="qr-base" type="url" value={base} onChange={(e) => setBase(e.target.value)} style={{ padding: "11px 14px", borderRadius: "12px", border: "1.5px solid #D5DED3", font: "inherit", fontSize: "15px", background: "#FFFEFB" }} />
             {isLocal && (
               <p style={{ margin: 0, fontSize: "13.5px", color: "#7A3E2B" }}>
-                {es ? "Esta dirección es local, así que un teléfono no podrá abrirla. Para la presentación, ponga aquí la dirección de Netlify." : "This address is local, so a phone can’t open it. For the presentation, put your Netlify address here."}
+                {es ? "Esta dirección es local, así que un teléfono no podrá abrirla. Para la presentación, use la dirección en línea: https://carebrdge.netlify.app/" : "This address is local, so a phone can’t open it. For the presentation, use the live address: https://carebrdge.netlify.app/"}
               </p>
             )}
           </div>

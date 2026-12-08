@@ -39,7 +39,7 @@ See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the demo script and the list 
 ## Use it on an iPhone
 
 CareBridge works in Safari on iPhone and can be added to the Home Screen like an
-app. Open the Netlify URL in Safari, tap **Share**, then **Add to Home Screen**.
+app. Open https://carebrdge.netlify.app/ in Safari, tap **Share**, then **Add to Home Screen**.
 It opens full screen with the CareBridge icon. There's no App Store version. A
 native app would need Apple developer enrollment and review, which this
 prototype doesn't require.

@@ -8,6 +8,7 @@
 import { fetchTopic, isTopicUrl, summaryToSections, wsearch } from "./_lib/medlineplus.mjs";
 import { fetchLabTest, isLoinc } from "./_lib/labtests.mjs";
 import { CDN_CACHE, NO_STORE, json } from "./_lib/http.mjs";
+import { offlineSearch, offlineTopic } from "../../src/content/offline/index.js";
 
 export const config = { path: "/api/medlineplus" };
 
@@ -47,6 +48,9 @@ export default async (req) => {
     return json({ query: q, lang, count, results, source: sourceInfo(lang), retrievedAt: new Date().toISOString() }, 200, CDN_CACHE);
   } catch (err) {
     console.error("medlineplus proxy error", err?.message);
+    // Live service unavailable: serve the curated saved copy when it covers the request.
+    const saved = !loinc && (url ? offlineTopic(url) : q ? offlineSearch(q, lang) : null);
+    if (saved) return json(saved, 200, NO_STORE);
     return json({ error: "upstream_unavailable", message: "MedlinePlus couldn't be reached. Please try again." }, 502, NO_STORE);
   }
 };

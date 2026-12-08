@@ -63,3 +63,8 @@ export const TERM_SUGGESTIONS = {
 
 export const MEDLINEPLUS_SEARCH = (term, lang) =>
   `https://vsearch.nlm.nih.gov/vivisimo/cgi-bin/query-meta?v%3Aproject=${lang === "es" ? "medlineplus-spanish" : "medlineplus"}&query=${encodeURIComponent(term)}`;
+
+// Curated, quote-only guide built from several MedlinePlus pages
+// (src/content/carpalTunnelRelease.js). Has no single MedlinePlus topic URL.
+export const CTR_GUIDE = { id: "carpaltunnelrelease", title: { en: "Carpal Tunnel Release", es: "Liberación del túnel carpiano" }, kind: { en: "HAND SURGERY", es: "CIRUGÍA DE LA MANO" }, related: ["carpaltunnelsyndrome"], curated: true };
+export const ALL_GUIDES = [CTR_GUIDE, ...PROCEDURES];

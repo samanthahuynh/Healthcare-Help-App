@@ -46,3 +46,6 @@ export function formatMonth(ym, lang) {
 
 /** Priority questions first, keeping the user's order otherwise. */
 export const orderedQuestions = (qs) => [...qs.filter((q) => q.priority), ...qs.filter((q) => !q.priority)];
+
+/** Spanish labels for the appointment type and specialty options (values stay in English). */
+export const OPTION_ES = {"New patient": "Paciente nuevo", "Follow-up": "Seguimiento", "Annual checkup": "Chequeo anual", "Telehealth": "Telesalud", "Test or procedure consult": "Consulta de prueba o procedimiento", "Primary care": "Atención primaria", "Orthopedics / Hand": "Ortopedia / Mano", "Neurology": "Neurología", "Cardiology": "Cardiología", "Gastroenterology": "Gastroenterología", "Endocrinology": "Endocrinología", "Other": "Otra"};

@@ -4,7 +4,7 @@ import { lead } from "../ui/Blocks.jsx";
 import { navigate } from "../lib/router.js";
 import { update, useStore } from "../data/store.js";
 import { getTopic } from "../services/api.js";
-import { PROCEDURES, tintFor } from "../content/catalog.js";
+import { CTR_GUIDE, PROCEDURES, tintFor } from "../content/catalog.js";
 
 export default function Procedures({ ctx }) {
   const { t, lang, toast } = ctx;
@@ -57,6 +57,14 @@ export default function Procedures({ ctx }) {
 <h1 style={{margin: "10px 0 0", fontSize: "clamp(36px,4.6vw,60px)", lineHeight: "1.02", letterSpacing: "-.04em", fontWeight: "600", color: "#254D43"}}>{t.next.title}</h1>
 <p style={{margin: "12px 0 0", fontSize: "19px", color: "#3D4A45", maxWidth: "680px"}}>{es ? "Guías generales de MedlinePlus sobre procedimientos comunes: para qué sirven, qué suele pasar y qué preguntar a su equipo." : "General MedlinePlus guides to common procedures: what they’re for, what usually happens, and what to ask your team."}</p>
 <div role="note" style={{marginTop: "24px", display: "flex", gap: "14px", alignItems: "flex-start", background: "#F7E7E0", borderRadius: "20px", padding: "18px 20px", maxWidth: "900px"}}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A3E2B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flex: "none", marginTop: "2px"}}><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg><p style={{margin: "0", color: "#5C2E20", fontSize: "15.5px"}}>{es ? <><strong>Educación general, no sus instrucciones.</strong> Siga siempre las instrucciones personalizadas de su propio equipo de salud. Si tiene preguntas sobre su atención, comuníquese con ellos. En una emergencia, llame al 911.</> : <><strong>General education, not your instructions.</strong> Always follow the individualized instructions from your own care team. For questions about your care, contact your treating team. In an emergency, call 911.</>}</p></div>
+<H as="article" style={{marginTop: "28px", background: "#254D43", color: "#FAF9F6", borderRadius: "28px", padding: "clamp(22px,4vw,34px)", display: "flex", flexWrap: "wrap", gap: "18px 28px", alignItems: "center", justifyContent: "space-between"}}>
+<div style={{maxWidth: "640px"}}>
+<div style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", letterSpacing: ".08em", color: "#A8BFA8"}}>{es ? "DESTACADA · CIRUGÍA DE LA MANO · GUÍA INTERACTIVA" : "FEATURED · HAND SURGERY · INTERACTIVE GUIDE"}</div>
+<h2 style={{margin: "8px 0 0", fontSize: "clamp(26px,3vw,34px)", fontWeight: "600", letterSpacing: "-.02em"}}>{CTR_GUIDE.title[lang]}</h2>
+<p style={{margin: "8px 0 0", color: "#DCE8DC", fontSize: "16.5px"}}>{es ? "Por qué se hace, qué hace la cirugía, la anestesia, la recuperación y qué preguntar, con un diagrama de antes y después. Citas textuales de MedlinePlus." : "Why it’s done, what the surgery does, anesthesia, recovery and what to ask, with a before-and-after diagram. Quoted from MedlinePlus."}</p>
+</div>
+<H as="button" onClick={() => navigate("/procedure/carpaltunnelrelease")} style={{background: "#FAF9F6", color: "#254D43", border: "none", borderRadius: "999px", padding: "13px 22px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{es ? "Abrir guía →" : "Open guide →"}</H>
+</H>
 <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,290px),1fr))", gap: "18px", marginTop: "28px"}}>
 {(procList).map((p, __i) => (<React.Fragment key={__i}>
 <H as="article" style={{background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "26px", padding: "24px", display: "flex", flexDirection: "column", gap: "10px", minHeight: "260px", transition: "transform .25s,box-shadow .25s"}} hover={{transform: "translateY(-3px)", boxShadow: "0 22px 44px -26px rgba(37,77,67,.4)"}}>

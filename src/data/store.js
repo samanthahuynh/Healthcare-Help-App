@@ -16,7 +16,7 @@ export function emptyState() {
     version: SCHEMA_VERSION,
     prefs: { lang: "en", textSize: "md", reduceMotion: false, highContrast: false, level: "simple", disclaimerSeen: false },
     profile: null, // { displayName, initials, demo: true }
-    appointment: { date: "", time: "", type: "New patient", specialty: "Primary care", clinician: "", reason: "", concerns: {}, timeline: [], sheetReady: false },
+    appointment: { date: "", time: "", type: "New patient", specialty: "Primary care", clinician: "", reason: "", concerns: {}, timeline: [], sheetReady: false, topic: null },
     questions: [], // { id, text, priority, source, createdAt }
     savedTopics: [], // { url, title, cat, lang, savedAt }
     savedProcedures: [], // { id, savedAt }

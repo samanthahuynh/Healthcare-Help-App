@@ -34,15 +34,43 @@ export function ErrorCard({ title = "We couldn’t load this right now.", messag
   );
 }
 
-export function SourceLine({ org, url, title, retrievedAt, lang = "en" }) {
-  const date = retrievedAt ? new Date(retrievedAt).toLocaleDateString(lang === "es" ? "es-US" : "en-US", { year: "numeric", month: "short", day: "numeric" }) : null;
+export function SourceLine({ org, url, title, retrievedAt, lang = "en", offline = false }) {
+  const date = retrievedAt ? new Date(retrievedAt).toLocaleDateString(lang === "es" ? "es-US" : "en-US", { year: "numeric", month: "short", day: "numeric", ...(offline ? { timeZone: "UTC" } : {}) }) : null;
   return (
     <p style={{ margin: 0, fontSize: "13.5px", color: "#55635E", display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "11.5px", letterSpacing: ".05em", color: "#3F6E6A" }}>{lang === "es" ? "FUENTE" : "SOURCE"}</span>
       <a href={url} target="_blank" rel="noopener noreferrer">
         {title ? `${title} · ${org}` : org} ↗
       </a>
-      {date && <span>· {lang === "es" ? "consultado" : "retrieved"} {date}</span>}
+      {date && <span>· {offline ? (lang === "es" ? "copia guardada del" : "saved copy from") : lang === "es" ? "consultado" : "retrieved"} {date}</span>}
+    </p>
+  );
+}
+
+/** Shown when content comes from CareBridge's saved copy of MedlinePlus. */
+export function OfflineNote({ retrievedAt, lang = "en", style }) {
+  const date = retrievedAt ? new Date(retrievedAt).toLocaleDateString(lang === "es" ? "es-US" : "en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : "";
+  return (
+    <p role="note" style={{ margin: 0, display: "flex", gap: "10px", alignItems: "flex-start", background: "#EFE9D8", color: "#4A3F1E", borderRadius: "16px", padding: "12px 16px", fontSize: "14.5px", ...style }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none", marginTop: "2px" }}><path d="M12 8v4l3 2"></path><circle cx="12" cy="12" r="10"></circle></svg>
+      <span>
+        {lang === "es"
+          ? `No se pudo conectar con MedlinePlus en vivo, así que CareBridge muestra su copia guardada de MedlinePlus del ${date}. El texto es el mismo que publicó la Biblioteca Nacional de Medicina ese día.`
+          : `Live MedlinePlus couldn’t be reached, so CareBridge is showing its saved copy of MedlinePlus from ${date}. The text is exactly what the National Library of Medicine published that day.`}
+      </span>
+    </p>
+  );
+}
+
+/** Says where Spanish text comes from and whether CareBridge's own wording has been reviewed. */
+export function LanguageReview({ review, style }) {
+  return (
+    <p role="note" style={{ margin: 0, fontSize: "13.5px", color: "#3D4A45", background: "#F4F7F2", borderRadius: "14px", padding: "10px 14px", ...style }}>
+      <strong style={{ color: "#254D43" }}>Revisión del idioma · </strong>
+      El contenido de salud viene tal cual de MedlinePlus en español (Biblioteca Nacional de Medicina).{" "}
+      {review
+        ? `El texto propio de CareBridge fue revisado por ${review.reviewer} el ${review.date}.`
+        : "El texto propio de CareBridge (botones, notas y preguntas sugeridas) todavía no ha sido revisado por un traductor médico calificado."}
     </p>
   );
 }

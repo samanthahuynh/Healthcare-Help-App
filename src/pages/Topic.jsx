@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { H } from "../ui/H.jsx";
 import { Blocks, lead } from "../ui/Blocks.jsx";
-import { ErrorCard, Loading, SourceLine } from "../ui/Status.jsx";
+import { ErrorCard, LanguageReview, Loading, OfflineNote, SourceLine } from "../ui/Status.jsx";
+import { reviewStatus } from "../content/review.js";
 import { navigate } from "../lib/router.js";
 import { useTopic } from "../lib/useTopic.js";
 import { analyze, sectionBlocks } from "../lib/sections.js";
 import { update, uid, useStore } from "../data/store.js";
 import { askAi, getAiStatus } from "../services/api.js";
-import { PROCEDURES, categoryFor, slugOf } from "../content/catalog.js";
+import { ALL_GUIDES, categoryFor, slugOf } from "../content/catalog.js";
 import { TOPIC_QUESTIONS, fillTopic } from "../content/questions.js";
 
 // Simplified wrist cross-section shown only for carpal tunnel syndrome.
@@ -210,12 +211,17 @@ export default function Topic({ ctx }) {
     setSelected({});
     toast(picked.length ? (es ? `${picked.length} pregunta(s) agregada(s) a Mi cita` : `Added ${picked.length} question${picked.length === 1 ? "" : "s"} to My Visit`) : es ? "Ya estaban en su lista" : "Those are already in your list");
   };
+  // Hand off to My Visit, remembering which topic the visit is about.
+  const startPrep = () => {
+    update((s) => ({ ...s, appointment: { ...s.appointment, topic: { title: topic.title, url: topic.url, lang: topic.lang } } }));
+    navigate("/visit/1");
+  };
   const selectAllCondQs = () => {
     setSelected(Object.fromEntries(qTexts.map((_, i) => [i, true])));
     setCondQErr(false);
   };
 
-  const relatedProcs = PROCEDURES.filter((p) => p.related.includes(slug)).map((p) => ({ name: p.title[lang] || p.title.en, onOpen: () => navigate(`/procedure/${p.id}`) }));
+  const relatedProcs = ALL_GUIDES.filter((p) => p.related.includes(slug)).map((p) => ({ name: p.title[lang] || p.title.en, onOpen: () => navigate(`/procedure/${p.id}`) }));
   const noRelated = relatedProcs.length === 0;
 
   const simplify = async () => {
@@ -273,10 +279,13 @@ export default function Topic({ ctx }) {
 </div>
 <div style={{display: "flex", gap: "10px", flexWrap: "wrap"}}>
 <H as="button" onClick={toggleSaveCond} aria-pressed={condSaved} style={{display: "inline-flex", alignItems: "center", gap: "8px", background: saveBtnBg, color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "12px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}><svg width="18" height="18" viewBox="0 0 24 24" fill={saveFill} stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg>{saveLabel}</H>
-<H as="button" onClick={goQsTab} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "13px 20px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#1B3B33"}}>{t.c.prepare}</H>
+<H as="button" onClick={goQsTab} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "12px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{t.c.prepare}</H>
+<H as="button" onClick={startPrep} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "13px 20px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#1B3B33"}}>{es ? "Preparar mi cita →" : "Prepare for my appointment →"}</H>
 </div>
 </div>
 
+{es && <LanguageReview review={reviewStatus("ui")} style={{marginTop: "20px"}} />}
+{(topicState.offline) && <OfflineNote retrievedAt={topicState.retrievedAt} lang={lang} style={{marginTop: "20px"}} />}
 {(esMissing) && (<><div role="note" style={{marginTop: "20px", background: "#F7E7E0", borderRadius: "16px", padding: "14px 18px", color: "#5C2E20", fontSize: "15px"}}>{langNote}</div></>)}
 
 <section aria-labelledby="lvl-h" style={{marginTop: "28px", background: "#EAF2EB", borderRadius: "24px", padding: "18px"}}>
@@ -343,7 +352,7 @@ export default function Topic({ ctx }) {
 <div style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", letterSpacing: ".08em", textTransform: "uppercase", color: "#7A3E2B", fontWeight: "500"}}>{t.c.good}</div>
 <p style={{margin: "8px 0 0", fontSize: "17px", lineHeight: "1.55", textWrap: "pretty"}}>{cond.good}</p>
 </aside>
-<SourceLine org={topic.organization || "National Library of Medicine"} title={topic.title} url={topic.url} retrievedAt={topicState.retrievedAt} lang={lang} />
+<SourceLine org={topic.organization || "National Library of Medicine"} title={topic.title} url={topic.url} retrievedAt={topicState.retrievedAt} offline={Boolean(topicState.offline)} lang={lang} />
 </>)}
 
 {(tabSC) && (<>
@@ -407,6 +416,7 @@ export default function Topic({ ctx }) {
 <div style={{display: "flex", flexWrap: "wrap", gap: "10px"}}>
 <H as="button" onClick={addCondQs} style={{display: "inline-flex", alignItems: "center", gap: "8px", background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "14px 22px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#1B3B33"}}>{addSelLabel} →</H>
 <H as="button" onClick={selectAllCondQs} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "13px 20px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{es ? "Elegir todas" : "Select all"}</H>
+<H as="button" onClick={startPrep} style={{background: "transparent", color: "#254D43", border: "none", padding: "13px 8px", fontWeight: "600", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: "3px"}}>{es ? "Continuar a Mi cita →" : "Continue to My Visit →"}</H>
 </div>
 </>)}
 

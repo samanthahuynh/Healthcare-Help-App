@@ -20,6 +20,10 @@ patients understand health topics and prepare for appointments.
 | **My health history** | Add past diagnoses and tests (saved in the browser only). Each one is matched to MedlinePlus to show what it is, the symptoms MedlinePlus lists, what a test checks and what results can mean **in general**, plus ready-made questions for the next visit. CareBridge never interprets a user's own result | MedlinePlus health topics + MedlinePlus Connect lab test guides |
 | **Sign in with Google** | Optional. "Continue with Google" on the sign-in screen; the header and home page then show the person's name and Google photo. Everything still works without an account | Supabase Auth |
 | **Notebook** | Saved topics, guides, question lists, visit sheets and notes, plus "Delete all data" | Browser storage |
+| **Offline fallback** | If MedlinePlus can't be reached, carpal tunnel search and topic pages use a saved copy (EN/ES, retrieved 2 Dec 2026), labeled on screen. Rebuild with `node scripts/build-offline-library.mjs` | MedlinePlus (saved copy) |
+| **Visit sheet PDF** | "Download PDF" creates a real one-page PDF in the browser (also from Notebook) | User's own entries |
+| **Carpal tunnel release guide** | `#/procedure/carpaltunnelrelease`: 5-step interactive guide, before/after diagram, question picker, surgeon notes. Every medical sentence is quoted verbatim (checked by `tests/content.test.js`) | MedlinePlus (3 pages) |
+| **For clinics (demo)** | `#/clinic`: QR code and printable flyer for a fictional clinic, patient welcome page `#/welcome`, and a clearly labeled sample aggregate-only dashboard | Fictional sample data |
 | **Accessibility** | Text size, reduce motion, higher contrast, reading level, English/Spanish | — |
 | **AI (optional, off by default)** | "Explain in simpler words" for a medical word and a whole topic, grounded only in MedlinePlus text | Claude API, server side |
 
@@ -27,6 +31,10 @@ Every health fact on screen comes from MedlinePlus with a source link and the
 date it was retrieved. CareBridge doesn't write its own medical content or
 recovery timelines. If MedlinePlus doesn't cover a stage of a procedure, the
 page says so and points the user to their care team.
+
+## Presenting
+
+See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the demo script and the list of what is real vs. simulated.
 
 ## Use it on an iPhone
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { H } from "../ui/H.jsx";
-import { ErrorCard, Loading } from "../ui/Status.jsx";
+import { ErrorCard, Loading, OfflineNote } from "../ui/Status.jsx";
 import { lead } from "../ui/Blocks.jsx";
 import { openTopic } from "../lib/router.js";
 import { update, useStore } from "../data/store.js";
@@ -89,7 +89,7 @@ export default function Understand({ ctx }) {
     reqRef.current = ac;
     setState((s) => ({ ...s, status: "loading" }));
     searchTopics(query, lang, { signal: ac.signal })
-      .then((data) => setState({ status: "done", results: data.results, count: data.count, query }))
+      .then((data) => setState({ status: "done", results: data.results, count: data.count, query, offline: Boolean(data.offline), retrievedAt: data.retrievedAt }))
       .catch((e) => {
         if (ac.signal.aborted) return;
         setState({ status: "error", results: [], message: e.message, query });
@@ -210,6 +210,7 @@ export default function Understand({ ctx }) {
 <p aria-live="polite" style={{margin: "22px 0 0", color: "#55635E", fontSize: "15px"}}>{resultLabel}</p>
 {loading && <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,290px),1fr))", gap: "18px", marginTop: "14px"}}><Loading /><Loading /><Loading /></div>}
 {failed && <div style={{marginTop: "14px"}}><ErrorCard message={state.message} onRetry={() => runSearch(search)} fallbackHref={MEDLINEPLUS_SEARCH(search, lang)} /></div>}
+{(hasResults && searching && state.offline) && <OfflineNote retrievedAt={state.retrievedAt} lang={lang} style={{marginTop: "14px"}} />}
 {(hasResults) && (<>
 <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,290px),1fr))", gap: "18px", marginTop: "14px"}}>
 {(library).map((c, __i) => (<React.Fragment key={__i}>

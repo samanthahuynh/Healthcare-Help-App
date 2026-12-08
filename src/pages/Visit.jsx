@@ -2,8 +2,12 @@ import React, { useEffect, useState } from "react";
 import { H } from "../ui/H.jsx";
 import { navigate } from "../lib/router.js";
 import { update, uid, useStore } from "../data/store.js";
-import { QUESTION_BANK, Q_CATEGORIES } from "../content/questions.js";
-import { CONCERN_PROMPTS, CONCERN_PROMPTS_ES, formatDate, formatMonth, formatTime, orderedQuestions, visitProgress } from "../lib/visit.js";
+import { QUESTION_BANK, Q_CATEGORIES, TOPIC_QUESTIONS, fillTopic } from "../content/questions.js";
+import { openTopic } from "../lib/router.js";
+import { downloadVisitPdf } from "../lib/pdf.js";
+import { LanguageReview } from "../ui/Status.jsx";
+import { reviewStatus } from "../content/review.js";
+import { OPTION_ES, CONCERN_PROMPTS, CONCERN_PROMPTS_ES, formatDate, formatMonth, formatTime, orderedQuestions, visitProgress } from "../lib/visit.js";
 
 const MAX_Q = 300;
 
@@ -19,7 +23,8 @@ export default function Visit({ ctx }) {
   const [tlDate, setTlDateV] = useState("");
   const [tlLabel, setTlLabelV] = useState("");
   const [tlErr, setTlErr] = useState(false);
-  const [qCat, setQCat] = useState("understand");
+  const [qCat, setQCat] = useState(() => (visit.topic?.title ? "topic" : "understand"));
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [newQ, setNewQV] = useState("");
   const [qError, setQError] = useState("");
   const [editId, setEditId] = useState(null);
@@ -95,12 +100,15 @@ export default function Visit({ ctx }) {
   };
 
   // --- step 3: question builder ---
-  const qCats = Q_CATEGORIES.map((c) => {
+  const topicTitle = visit.topic?.title || "";
+  const bank = topicTitle ? { topic: TOPIC_QUESTIONS.map((q) => ({ en: fillTopic(q.en, topicTitle), es: fillTopic(q.es, topicTitle) })), ...QUESTION_BANK } : QUESTION_BANK;
+  const catList = topicTitle ? [{ id: "topic", en: topicTitle, es: topicTitle }, ...Q_CATEGORIES] : Q_CATEGORIES;
+  const qCats = catList.map((c) => {
     const on = qCat === c.id;
     return { label: c[lang] || c.en, on, onClick: () => setQCat(c.id), bg: on ? "#254D43" : "#FFFEFB", fg: on ? "#FAF9F6" : "#27332F" };
   });
   const texts = new Set(questions.map((q) => q.text));
-  const suggested = QUESTION_BANK[qCat].map((q) => {
+  const suggested = (bank[qCat] || bank.understand).map((q) => {
     const text = q[lang] || q.en;
     const added = texts.has(text);
     return {
@@ -114,7 +122,7 @@ export default function Visit({ ctx }) {
       onToggle: () =>
         added
           ? setQuestions((qs) => qs.filter((x) => x.text !== text))
-          : setQuestions((qs) => [...qs, { id: uid(), text, priority: false, source: es ? "Generador de preguntas" : "Question builder", createdAt: new Date().toISOString() }]),
+          : setQuestions((qs) => [...qs, { id: uid(), text, priority: false, source: qCat === "topic" ? topicTitle : es ? "Generador de preguntas" : "Question builder", createdAt: new Date().toISOString() }]),
     };
   });
   const hasQs = questions.length > 0;
@@ -215,13 +223,14 @@ export default function Visit({ ctx }) {
   // --- step 4: sheet ---
   const todayLabel = new Date().toLocaleDateString(lang === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", year: "numeric" }).toUpperCase();
   const sheetWho = profile?.demo ? (es ? "PACIENTE DE DEMOSTRACIÓN" : "DEMO PATIENT") : "";
-  const typeLabel = visit.type;
+  const typeLabel = (es && OPTION_ES[visit.type]) || visit.type;
   const sheetDetails = [
     { k: es ? "Fecha" : "Date", v: visit.date ? formatDate(visit.date, lang, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "—" },
     { k: es ? "Hora" : "Time", v: formatTime(visit.time, lang) || "—" },
     { k: es ? "Tipo" : "Type", v: typeLabel || "—" },
-    { k: es ? "Especialidad" : "Specialty", v: visit.specialty || "—" },
+    { k: es ? "Especialidad" : "Specialty", v: (es && OPTION_ES[visit.specialty]) || visit.specialty || "—" },
     { k: es ? "Profesional" : "Clinician", v: visit.clinician || "—" },
+    ...(topicTitle ? [{ k: es ? "Tema que leí" : "Topic I read about", v: `${topicTitle} (MedlinePlus)` }] : []),
   ];
   const visitReason = visit.reason?.trim() || (es ? "No se agregó." : "Not added yet.");
   const sheetConcerns = prompts.filter((p) => p.value.trim()).map((p) => ({ label: p.label, value: p.value }));
@@ -229,7 +238,20 @@ export default function Visit({ ctx }) {
   const noConcerns = !hasConcerns;
   const sheetQs = orderedQuestions(questions).map((q) => ({ text: q.text, star: q.priority ? "★ " : "", fw: q.priority ? "700" : "500" }));
   const goStep2 = () => navigate("/visit/2");
-  const printSheet = () => window.print();
+  const optionLabel = (v) => (es && OPTION_ES[v]) || v;
+  const printSheet = async () => {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      const name = await downloadVisitPdf({ appointment: visit, questions, history: healthHistory, lang, demo: Boolean(profile?.demo), optionLabel });
+      toast(es ? `PDF descargado: ${name}` : `PDF downloaded: ${name}`);
+    } catch (e) {
+      console.error(e);
+      toast(es ? "No se pudo crear el PDF. Intente de nuevo." : "Couldn’t create the PDF. Please try again.");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
   const saveSheet = () => {
     update((s) => ({
       ...s,
@@ -283,28 +305,34 @@ export default function Visit({ ctx }) {
 <button onClick={s.onClick} aria-current={s.cur} style={{display: "flex", alignItems: "center", gap: "10px", background: "none", border: "none", padding: "4px 0", cursor: "pointer", textAlign: "left"}}><span style={{width: "30px", height: "30px", borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", fontSize: "14px", fontWeight: "700", background: s.cBg, color: s.cFg}}>{s.mark}</span>{(wide) && (<><span style={{fontSize: "15px", fontWeight: s.fw, color: s.fg}}>{s.label}</span></>)}</button></li>
 </React.Fragment>))}
 </ol>
+{es && <LanguageReview review={reviewStatus("ui")} style={{marginTop: "18px"}} />}
+{(topicTitle) && (<div role="note" style={{marginTop: "18px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 16px", background: "#EAF2EB", borderRadius: "18px", padding: "12px 18px"}}>
+<span style={{fontSize: "15px"}}>{es ? "Preparando una cita sobre" : "Preparing for a visit about"} <strong>{topicTitle}</strong></span>
+<button onClick={() => openTopic(visit.topic.url, topicTitle)} style={{background: "none", border: "none", padding: "4px 0", color: "#254D43", fontWeight: "600", textDecoration: "underline", cursor: "pointer"}}>{es ? "Volver a leer" : "Read it again"}</button>
+<button onClick={() => setAppt({ topic: null })} style={{marginLeft: "auto", background: "none", border: "none", padding: "4px 0", color: "#55635E", textDecoration: "underline", cursor: "pointer", fontSize: "14px"}}>{es ? "Quitar tema" : "Remove topic"}</button>
+</div>)}
 </div>
 
 {(step1) && (<>
 <section aria-labelledby="s1h" style={{marginTop: "30px", background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "28px", padding: "clamp(22px,4vw,40px)"}}>
-<h2 id="s1h" style={{margin: "0", fontSize: "28px", letterSpacing: "-.025em", fontWeight: "600"}}>Appointment details</h2>
+<h2 id="s1h" style={{margin: "0", fontSize: "28px", letterSpacing: "-.025em", fontWeight: "600"}}>{es ? "Datos de la cita" : "Appointment details"}</h2>
 <p style={{margin: "6px 0 24px", color: "#55635E"}}>{es ? "Solo lo básico. Los campos con * se necesitan para la hoja de la cita. Se guarda solo en este navegador: no escriba su nombre completo ni otros datos que lo identifiquen." : "Just the basics. Fields marked * are needed for your visit sheet. Saved only in this browser, so please leave out your full name and other identifying details."}</p>
 <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,240px),1fr))", gap: "18px"}}>
-<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-date" style={{fontWeight: "600"}}>Appointment date *</label><input id="v-date" type="date" value={visit.date} onChange={setV.date} aria-invalid={errDate} aria-describedby="v-date-err" style={{padding: "14px 16px", borderRadius: "14px", border: `1.5px solid ${dateBd}`, background: "#FAFBF8", fontSize: "17px"}} />{(errDate) && (<><span id="v-date-err" role="alert" style={{color: "#8A3A22", fontSize: "14.5px"}}>{errors.date}</span></>)}</div>
-<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-time" style={{fontWeight: "600"}}>Time</label><input id="v-time" type="time" value={visit.time} onChange={setV.time} style={{padding: "14px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "17px"}} /></div>
-<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-type" style={{fontWeight: "600"}}>Appointment type</label><select id="v-type" value={visit.type} onChange={setV.type} style={{padding: "14px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "17px"}}><option>New patient</option><option>Follow-up</option><option>Annual checkup</option><option>Telehealth</option><option>Test or procedure consult</option></select></div>
-<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-spec" style={{fontWeight: "600"}}>Specialty</label><select id="v-spec" value={visit.specialty} onChange={setV.specialty} style={{padding: "14px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "17px"}}><option>Primary care</option><option>Orthopedics / Hand</option><option>Neurology</option><option>Cardiology</option><option>Gastroenterology</option><option>Endocrinology</option><option>Other</option></select></div>
-<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-clin" style={{fontWeight: "600"}}>Clinician (optional)</label><input id="v-clin" type="text" value={visit.clinician} onChange={setV.clinician} placeholder="e.g. Dr. Lena Ortiz" style={{padding: "14px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "17px"}} /></div>
+<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-date" style={{fontWeight: "600"}}>{es ? "Fecha de la cita *" : "Appointment date *"}</label><input id="v-date" type="date" value={visit.date} onChange={setV.date} aria-invalid={errDate} aria-describedby="v-date-err" style={{padding: "14px 16px", borderRadius: "14px", border: `1.5px solid ${dateBd}`, background: "#FAFBF8", fontSize: "17px"}} />{(errDate) && (<><span id="v-date-err" role="alert" style={{color: "#8A3A22", fontSize: "14.5px"}}>{errors.date}</span></>)}</div>
+<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-time" style={{fontWeight: "600"}}>{es ? "Hora" : "Time"}</label><input id="v-time" type="time" value={visit.time} onChange={setV.time} style={{padding: "14px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "17px"}} /></div>
+<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-type" style={{fontWeight: "600"}}>{es ? "Tipo de cita" : "Appointment type"}</label><select id="v-type" value={visit.type} onChange={setV.type} style={{padding: "14px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "17px"}}><option value="New patient">{es ? "Paciente nuevo" : "New patient"}</option><option value="Follow-up">{es ? "Seguimiento" : "Follow-up"}</option><option value="Annual checkup">{es ? "Chequeo anual" : "Annual checkup"}</option><option value="Telehealth">{es ? "Telesalud" : "Telehealth"}</option><option value="Test or procedure consult">{es ? "Consulta de prueba o procedimiento" : "Test or procedure consult"}</option></select></div>
+<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-spec" style={{fontWeight: "600"}}>{es ? "Especialidad" : "Specialty"}</label><select id="v-spec" value={visit.specialty} onChange={setV.specialty} style={{padding: "14px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "17px"}}><option value="Primary care">{es ? "Atención primaria" : "Primary care"}</option><option value="Orthopedics / Hand">{es ? "Ortopedia / Mano" : "Orthopedics / Hand"}</option><option value="Neurology">{es ? "Neurología" : "Neurology"}</option><option value="Cardiology">{es ? "Cardiología" : "Cardiology"}</option><option value="Gastroenterology">{es ? "Gastroenterología" : "Gastroenterology"}</option><option value="Endocrinology">{es ? "Endocrinología" : "Endocrinology"}</option><option value="Other">{es ? "Otra" : "Other"}</option></select></div>
+<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="v-clin" style={{fontWeight: "600"}}>{es ? "Profesional (opcional)" : "Clinician (optional)"}</label><input id="v-clin" type="text" value={visit.clinician} onChange={setV.clinician} placeholder="e.g. Dr. Lena Ortiz" style={{padding: "14px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "17px"}} /></div>
 </div>
-<div style={{display: "flex", flexDirection: "column", gap: "6px", marginTop: "18px"}}><label htmlFor="v-reason" style={{fontWeight: "600"}}>Reason for visit *</label><textarea id="v-reason" rows="3" value={visit.reason} onChange={setV.reason} aria-invalid={errReason} aria-describedby="v-reason-err" placeholder="In your own words — e.g. Numbness and tingling in my right hand" style={{padding: "14px 16px", borderRadius: "14px", border: `1.5px solid ${reasonBd}`, background: "#FAFBF8", fontSize: "17px", resize: "vertical"}}></textarea>{(errReason) && (<><span id="v-reason-err" role="alert" style={{color: "#8A3A22", fontSize: "14.5px"}}>{errors.reason}</span></>)}</div>
+<div style={{display: "flex", flexDirection: "column", gap: "6px", marginTop: "18px"}}><label htmlFor="v-reason" style={{fontWeight: "600"}}>{es ? "Motivo de la cita *" : "Reason for visit *"}</label><textarea id="v-reason" rows="3" value={visit.reason} onChange={setV.reason} aria-invalid={errReason} aria-describedby="v-reason-err" placeholder="In your own words — e.g. Numbness and tingling in my right hand" style={{padding: "14px 16px", borderRadius: "14px", border: `1.5px solid ${reasonBd}`, background: "#FAFBF8", fontSize: "17px", resize: "vertical"}}></textarea>{(errReason) && (<><span id="v-reason-err" role="alert" style={{color: "#8A3A22", fontSize: "14.5px"}}>{errors.reason}</span></>)}</div>
 </section>
 </>)}
 
 {(step2) && (<>
 <section aria-labelledby="s2h" style={{marginTop: "30px", display: "flex", flexDirection: "column", gap: "18px"}}>
 <div style={{background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "28px", padding: "clamp(22px,4vw,40px)"}}>
-<h2 id="s2h" style={{margin: "0", fontSize: "28px", letterSpacing: "-.025em", fontWeight: "600"}}>What’s been going on?</h2>
-<p style={{margin: "6px 0 24px", color: "#55635E"}}>Answer in your own words — short notes are fine. Skip anything you’re not sure about.</p>
+<h2 id="s2h" style={{margin: "0", fontSize: "28px", letterSpacing: "-.025em", fontWeight: "600"}}>{es ? "¿Qué ha estado pasando?" : "What’s been going on?"}</h2>
+<p style={{margin: "6px 0 24px", color: "#55635E"}}>{es ? "Responda con sus propias palabras; notas cortas están bien. Omita lo que no sepa." : "Answer in your own words — short notes are fine. Skip anything you’re not sure about."}</p>
 <div style={{display: "flex", flexDirection: "column", gap: "20px"}}>
 {(prompts).map((p, __i) => (<React.Fragment key={__i}>
 <div style={{display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: "16px", alignItems: "start"}}><span style={{width: "34px", height: "34px", borderRadius: "50%", background: "#EAF2EB", color: "#254D43", display: "grid", placeItems: "center", fontWeight: "700", fontSize: "15px"}}>{p.n}</span><div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor={p.id} style={{fontWeight: "600", fontSize: "17.5px"}}>{p.label}</label><textarea id={p.id} rows="2" value={p.value} onChange={p.onChange} placeholder={p.ph} style={{padding: "13px 16px", borderRadius: "14px", border: "1.5px solid #D5DED3", background: "#FAFBF8", fontSize: "16.5px", resize: "vertical"}}></textarea></div></div>
@@ -312,8 +340,8 @@ export default function Visit({ ctx }) {
 </div>
 </div>
 <div style={{background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "28px", padding: "clamp(22px,4vw,40px)"}}>
-<div style={{display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px", alignItems: "baseline"}}><h3 style={{margin: "0", fontSize: "22px", letterSpacing: "-.02em", fontWeight: "600"}}>Symptom timeline <span style={{fontWeight: "400", color: "#55635E", fontSize: "16px"}}>(optional)</span></h3></div>
-<p style={{margin: "6px 0 20px", color: "#55635E", fontSize: "15.5px"}}>Note when things happened. CareBridge doesn’t analyze symptoms — this is just to help you tell your story.</p>
+<div style={{display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px", alignItems: "baseline"}}><h3 style={{margin: "0", fontSize: "22px", letterSpacing: "-.02em", fontWeight: "600"}}>Symptom timeline <span style={{fontWeight: "400", color: "#55635E", fontSize: "16px"}}>{es ? "(opcional)" : "(optional)"}</span></h3></div>
+<p style={{margin: "6px 0 20px", color: "#55635E", fontSize: "15.5px"}}>{es ? "Anote cuándo pasaron las cosas. CareBridge no analiza síntomas: esto solo le ayuda a contar su historia." : "Note when things happened. CareBridge doesn’t analyze symptoms — this is just to help you tell your story."}</p>
 {(hasTimeline) && (<>
 <div style={{overflowX: "auto", paddingBottom: "6px"}}>
 <ol style={{listStyle: "none", margin: "0", padding: "0", display: "flex", minWidth: "min-content", position: "relative"}}>
@@ -322,19 +350,19 @@ export default function Visit({ ctx }) {
 <div style={{display: "flex", alignItems: "center"}}><span style={{width: "18px", height: "18px", borderRadius: "50%", background: "#E9B8A6", border: "3px solid #FAF9F6", boxShadow: "0 0 0 2px #C97F67", flex: "none"}}></span><span style={{height: "2px", background: "#C9D8C5", flex: "1"}}></span></div>
 <span style={{fontFamily: "'DM Mono',monospace", fontSize: "12.5px", color: "#3F6E6A"}}>{e.dateLabel}</span>
 <span style={{fontSize: "15.5px", fontWeight: "500"}}>{e.label}</span>
-<button onClick={e.onDel} aria-label={e.delLabel} style={{alignSelf: "flex-start", background: "none", border: "none", color: "#8A3A22", fontSize: "13.5px", cursor: "pointer", padding: "4px 0", textDecoration: "underline"}}>Remove</button>
+<button onClick={e.onDel} aria-label={e.delLabel} style={{alignSelf: "flex-start", background: "none", border: "none", color: "#8A3A22", fontSize: "13.5px", cursor: "pointer", padding: "4px 0", textDecoration: "underline"}}>{es ? "Quitar" : "Remove"}</button>
 </li>
 </React.Fragment>))}
 </ol>
 </div>
 </>)}
-{(noTimeline) && (<><p style={{margin: "0 0 16px", background: "#F4F7F2", borderRadius: "14px", padding: "14px 16px", color: "#55635E", fontSize: "15px"}}>No events yet. Add the first one below.</p></>)}
+{(noTimeline) && (<><p style={{margin: "0 0 16px", background: "#F4F7F2", borderRadius: "14px", padding: "14px 16px", color: "#55635E", fontSize: "15px"}}>{es ? "Todavía no hay eventos. Agregue el primero abajo." : "No events yet. Add the first one below."}</p></>)}
 <div style={{display: "grid", gridTemplateColumns: "minmax(150px,200px) minmax(0,1fr) auto", gap: "10px", marginTop: "16px", alignItems: "end"}}>
-<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="tl-date" style={{fontWeight: "600", fontSize: "15px"}}>When</label><input id="tl-date" type="month" value={tlDate} onChange={setTlDate} style={{padding: "12px 14px", borderRadius: "12px", border: "1.5px solid #D5DED3", background: "#FAFBF8"}} /></div>
-<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="tl-label" style={{fontWeight: "600", fontSize: "15px"}}>What happened</label><input id="tl-label" type="text" value={tlLabel} onChange={setTlLabel} onKeyDown={tlKey} placeholder="e.g. Started waking up with numb fingers" style={{padding: "12px 14px", borderRadius: "12px", border: "1.5px solid #D5DED3", background: "#FAFBF8"}} /></div>
-<button onClick={addTl} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "12px", padding: "13px 18px", fontWeight: "600", cursor: "pointer", height: "48px"}}>Add</button>
+<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="tl-date" style={{fontWeight: "600", fontSize: "15px"}}>{es ? "Cuándo" : "When"}</label><input id="tl-date" type="month" value={tlDate} onChange={setTlDate} style={{padding: "12px 14px", borderRadius: "12px", border: "1.5px solid #D5DED3", background: "#FAFBF8"}} /></div>
+<div style={{display: "flex", flexDirection: "column", gap: "6px"}}><label htmlFor="tl-label" style={{fontWeight: "600", fontSize: "15px"}}>{es ? "Qué pasó" : "What happened"}</label><input id="tl-label" type="text" value={tlLabel} onChange={setTlLabel} onKeyDown={tlKey} placeholder="e.g. Started waking up with numb fingers" style={{padding: "12px 14px", borderRadius: "12px", border: "1.5px solid #D5DED3", background: "#FAFBF8"}} /></div>
+<button onClick={addTl} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "12px", padding: "13px 18px", fontWeight: "600", cursor: "pointer", height: "48px"}}>{es ? "Agregar" : "Add"}</button>
 </div>
-{(tlErr) && (<><p role="alert" style={{margin: "8px 0 0", color: "#8A3A22", fontSize: "14.5px"}}>Add both a month and a short description.</p></>)}
+{(tlErr) && (<><p role="alert" style={{margin: "8px 0 0", color: "#8A3A22", fontSize: "14.5px"}}>{es ? "Agregue un mes y una descripción corta." : "Add both a month and a short description."}</p></>)}
 </div>
 </section>
 </>)}
@@ -342,8 +370,8 @@ export default function Visit({ ctx }) {
 {(step3) && (<>
 <section aria-labelledby="s3h" style={{marginTop: "30px"}}>
 <div style={{display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "12px", alignItems: "flex-end", marginBottom: "18px"}}>
-<div><h2 id="s3h" style={{margin: "0", fontSize: "28px", letterSpacing: "-.025em", fontWeight: "600"}}>Question builder</h2><p style={{margin: "6px 0 0", color: "#55635E"}}>Pick suggestions, write your own, then put the most important first.</p></div>
-<H as="button" onClick={saveQList} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "11px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>Save list to Notebook</H>
+<div><h2 id="s3h" style={{margin: "0", fontSize: "28px", letterSpacing: "-.025em", fontWeight: "600"}}>{es ? "Generador de preguntas" : "Question builder"}</h2><p style={{margin: "6px 0 0", color: "#55635E"}}>{es ? "Elija sugerencias, escriba las suyas y ponga primero las más importantes." : "Pick suggestions, write your own, then put the most important first."}</p></div>
+<H as="button" onClick={saveQList} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "11px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{es ? "Guardar lista en el cuaderno" : "Save list to Notebook"}</H>
 </div>
 <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,400px),1fr))", gap: "18px", alignItems: "start"}}>
 <div style={{background: "#EAF2EB", borderRadius: "28px", padding: "22px"}}>
@@ -357,10 +385,10 @@ export default function Visit({ ctx }) {
 <H as="button" onClick={g.onToggle} aria-pressed={g.added} style={{textAlign: "left", display: "flex", gap: "14px", alignItems: "flex-start", padding: "16px 18px", borderRadius: "18px", border: `2px solid ${g.bd}`, background: g.bg, cursor: "pointer", transition: "transform .15s,background .15s", fontSize: "16.5px"}} hover={{transform: "translateY(-1px)"}}><span style={{width: "26px", height: "26px", borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", background: g.dotBg, color: g.dotFg, fontWeight: "700", fontSize: "15px"}}>{g.mark}</span><span style={{flex: "1"}}>{g.text}</span></H>
 </React.Fragment>))}
 </div>
-<p style={{margin: "16px 4px 0", fontSize: "14px", color: "#3D4A45"}}>General-purpose questions to support your conversation — not medical advice.</p>
+<p style={{margin: "16px 4px 0", fontSize: "14px", color: "#3D4A45"}}>{es ? "Preguntas generales para apoyar su conversación; no son consejo médico." : "General-purpose questions to support your conversation — not medical advice."}</p>
 </div>
 <div style={{background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "28px", padding: "22px"}}>
-<div style={{display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "10px"}}><h3 style={{margin: "0", fontSize: "21px", fontWeight: "600"}}>My questions</h3><span style={{fontSize: "14px", color: "#55635E"}}>{qCountLabel}</span></div>
+<div style={{display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "10px"}}><h3 style={{margin: "0", fontSize: "21px", fontWeight: "600"}}>{es ? "Mis preguntas" : "My questions"}</h3><span style={{fontSize: "14px", color: "#55635E"}}>{qCountLabel}</span></div>
 {(hasQs) && (<>
 <ol style={{listStyle: "none", margin: "14px 0 0", padding: "0", display: "flex", flexDirection: "column", gap: "8px"}}>
 {(qRows).map((q, __i) => (<React.Fragment key={__i}>
@@ -368,7 +396,7 @@ export default function Visit({ ctx }) {
 <div style={{display: "flex", gap: "10px", alignItems: "flex-start"}}>
 <span style={{fontFamily: "'DM Mono',monospace", fontSize: "13px", color: "#3F6E6A", paddingTop: "3px", flex: "none", minWidth: "18px"}}>{q.n}</span>
 {(q.notEditing) && (<><span style={{flex: "1", fontSize: "16px"}}>{q.text}</span></>)}
-{(q.isEditing) && (<><span style={{flex: "1", display: "flex", flexDirection: "column", gap: "8px"}}><label htmlFor="edit-q" style={{position: "absolute", left: "-9999px"}}>Edit question</label><textarea id="edit-q" rows="2" value={editText} onChange={setEditText} onKeyDown={editKey} style={{padding: "10px 12px", borderRadius: "10px", border: "1.5px solid #254D43", fontSize: "16px", resize: "vertical"}}></textarea><span style={{display: "flex", gap: "8px"}}><button onClick={saveEdit} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "8px 14px", fontWeight: "600", cursor: "pointer", fontSize: "14px"}}>Save</button><button onClick={cancelEdit} style={{background: "none", border: "1.5px solid #D5DED3", borderRadius: "999px", padding: "7px 14px", cursor: "pointer", fontSize: "14px"}}>Cancel</button></span></span></>)}
+{(q.isEditing) && (<><span style={{flex: "1", display: "flex", flexDirection: "column", gap: "8px"}}><label htmlFor="edit-q" style={{position: "absolute", left: "-9999px"}}>{es ? "Editar pregunta" : "Edit question"}</label><textarea id="edit-q" rows="2" value={editText} onChange={setEditText} onKeyDown={editKey} style={{padding: "10px 12px", borderRadius: "10px", border: "1.5px solid #254D43", fontSize: "16px", resize: "vertical"}}></textarea><span style={{display: "flex", gap: "8px"}}><button onClick={saveEdit} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "8px 14px", fontWeight: "600", cursor: "pointer", fontSize: "14px"}}>{es ? "Guardar" : "Save"}</button><button onClick={cancelEdit} style={{background: "none", border: "1.5px solid #D5DED3", borderRadius: "999px", padding: "7px 14px", cursor: "pointer", fontSize: "14px"}}>{es ? "Cancelar" : "Cancel"}</button></span></span></>)}
 </div>
 <div style={{display: "flex", alignItems: "center", gap: "2px", paddingLeft: "28px", flexWrap: "wrap"}}>
 {(q.hasSource) && (<><span style={{fontSize: "12px", fontFamily: "'DM Mono',monospace", color: "#55635E", marginRight: "auto", paddingRight: "8px"}}>{q.source}</span></>)}
@@ -382,10 +410,10 @@ export default function Visit({ ctx }) {
 </React.Fragment>))}
 </ol>
 </>)}
-{(noQs) && (<><div style={{marginTop: "14px", background: "#F4F7F2", borderRadius: "16px", padding: "22px", textAlign: "center", color: "#55635E"}}>Your list is empty. Tap a suggestion or write your own below.</div></>)}
+{(noQs) && (<><div style={{marginTop: "14px", background: "#F4F7F2", borderRadius: "16px", padding: "22px", textAlign: "center", color: "#55635E"}}>{es ? "Su lista está vacía. Toque una sugerencia o escriba la suya abajo." : "Your list is empty. Tap a suggestion or write your own below."}</div></>)}
 <div style={{marginTop: "16px", display: "flex", flexDirection: "column", gap: "6px"}}>
-<label htmlFor="new-q" style={{fontWeight: "600", fontSize: "15px"}}>Write your own question</label>
-<div style={{display: "flex", gap: "8px"}}><input id="new-q" type="text" value={newQ} onChange={setNewQ} onKeyDown={newQKey} placeholder="e.g. Can I keep playing piano?" aria-describedby="new-q-err" style={{flex: "1", minWidth: "0", padding: "13px 14px", borderRadius: "12px", border: "1.5px solid #D5DED3", background: "#FAFBF8"}} /><button onClick={addCustom} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "12px", padding: "0 18px", fontWeight: "600", cursor: "pointer"}}>Add</button></div>
+<label htmlFor="new-q" style={{fontWeight: "600", fontSize: "15px"}}>{es ? "Escriba su propia pregunta" : "Write your own question"}</label>
+<div style={{display: "flex", gap: "8px"}}><input id="new-q" type="text" value={newQ} onChange={setNewQ} onKeyDown={newQKey} placeholder="e.g. Can I keep playing piano?" aria-describedby="new-q-err" style={{flex: "1", minWidth: "0", padding: "13px 14px", borderRadius: "12px", border: "1.5px solid #D5DED3", background: "#FAFBF8"}} /><button onClick={addCustom} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "12px", padding: "0 18px", fontWeight: "600", cursor: "pointer"}}>{es ? "Agregar" : "Add"}</button></div>
 {(hasQErr) && (<><span id="new-q-err" role="alert" style={{color: "#8A3A22", fontSize: "14.5px"}}>{qError}</span></>)}
 </div>
 </div>
@@ -395,35 +423,35 @@ export default function Visit({ ctx }) {
 
 {(step4) && (<>
 <div data-noprint="" style={{marginTop: "30px", display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "space-between", alignItems: "center"}}>
-<p style={{margin: "0", color: "#55635E", maxWidth: "520px"}}>Your visit sheet is ready. Choose <strong>Save as PDF</strong> in the print dialog to download it.</p>
-<div style={{display: "flex", gap: "10px", flexWrap: "wrap"}}><H as="button" onClick={saveSheet} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "12px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>Save to Notebook</H><H as="button" onClick={printSheet} style={{display: "inline-flex", alignItems: "center", gap: "8px", background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "13px 20px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#1B3B33"}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect width="12" height="8" x="6" y="14"></rect></svg>Download PDF</H></div>
+<p style={{margin: "0", color: "#55635E", maxWidth: "520px"}}>{es ? "Su hoja está lista. Descárguela como PDF para imprimirla o mostrarla en su teléfono, y guárdela en su cuaderno." : "Your visit sheet is ready. Download it as a PDF to print or show on your phone, and save it to your Notebook."}</p>
+<div style={{display: "flex", gap: "10px", flexWrap: "wrap"}}><H as="button" onClick={saveSheet} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "12px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{es ? "Guardar en el cuaderno" : "Save to Notebook"}</H><H as="button" onClick={printSheet} disabled={pdfBusy} aria-busy={pdfBusy} style={{opacity: pdfBusy ? 0.7 : 1, display: "inline-flex", alignItems: "center", gap: "8px", background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "13px 20px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#1B3B33"}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>{pdfBusy ? (es ? "Creando PDF…" : "Creating PDF…") : es ? "Descargar PDF" : "Download PDF"}</H></div>
 </div>
 <article data-sheet="" aria-label="Appointment preparation sheet" style={{marginTop: "20px", background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "24px", padding: "clamp(24px,5vw,56px)", boxShadow: "0 30px 60px -40px rgba(37,77,67,.45)", color: "#27332F"}}>
 <header style={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", borderBottom: "2px solid #254D43", paddingBottom: "18px"}}>
 <div style={{display: "flex", alignItems: "center", gap: "10px"}}><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#254D43"></rect><path d="M7.5 21.5 Q16 8 24.5 21.5" stroke="#A8BFA8" strokeWidth="2.6" fill="none" strokeLinecap="round"></path><circle cx="7.5" cy="21.5" r="2.8" fill="#E9B8A6"></circle><circle cx="24.5" cy="21.5" r="2.8" fill="#FAF9F6"></circle></svg><span style={{fontSize: "19px", fontWeight: "700", letterSpacing: "-.03em", color: "#254D43"}}>Care<span style={{fontWeight: "500", color: "#3F6E6A"}}>Bridge</span></span></div>
-<div style={{textAlign: "right"}}><div style={{fontSize: "24px", fontWeight: "600", letterSpacing: "-.02em", color: "#254D43"}}>Appointment preparation sheet</div><div style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", color: "#55635E", marginTop: "4px"}}>PREPARED {todayLabel} {sheetWho && `· ${sheetWho}`}</div></div>
+<div style={{textAlign: "right"}}><div style={{fontSize: "24px", fontWeight: "600", letterSpacing: "-.02em", color: "#254D43"}}>{es ? "Hoja de preparación para la cita" : "Appointment preparation sheet"}</div><div style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", color: "#55635E", marginTop: "4px"}}>PREPARED {todayLabel} {sheetWho && `· ${sheetWho}`}</div></div>
 </header>
 <section style={{display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: "16px", marginTop: "22px"}}>
 {(sheetDetails).map((d, __i) => (<React.Fragment key={__i}><div><div style={{fontFamily: "'DM Mono',monospace", fontSize: "11.5px", letterSpacing: ".06em", color: "#3F6E6A", textTransform: "uppercase"}}>{d.k}</div><div style={{fontWeight: "600", marginTop: "3px"}}>{d.v}</div></div></React.Fragment>))}
 </section>
-<section style={{marginTop: "28px"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>Reason for visit</h2><p style={{margin: "0"}}>{visitReason}</p></section>
-<section style={{marginTop: "24px"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>My concerns, in my words</h2>
+<section style={{marginTop: "28px"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>{es ? "Motivo de la cita" : "Reason for visit"}</h2><p style={{margin: "0"}}>{visitReason}</p></section>
+<section style={{marginTop: "24px"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>{es ? "Mis inquietudes, en mis palabras" : "My concerns, in my words"}</h2>
 {(hasConcerns) && (<><dl style={{margin: "0", display: "flex", flexDirection: "column", gap: "12px"}}>{(sheetConcerns).map((c, __i) => (<React.Fragment key={__i}><div><dt style={{fontSize: "14.5px", color: "#55635E"}}>{c.label}</dt><dd style={{margin: "2px 0 0"}}>{c.value}</dd></div></React.Fragment>))}</dl></>)}
-{(noConcerns) && (<><p style={{margin: "0", color: "#55635E"}}>No concerns entered. <button data-noprint="" onClick={goStep2} style={{background: "none", border: "none", color: "#3F6E6A", textDecoration: "underline", cursor: "pointer", padding: "0", fontWeight: "600"}}>Add them in step 2</button></p></>)}
+{(noConcerns) && (<><p style={{margin: "0", color: "#55635E"}}>No concerns entered. <button data-noprint="" onClick={goStep2} style={{background: "none", border: "none", color: "#3F6E6A", textDecoration: "underline", cursor: "pointer", padding: "0", fontWeight: "600"}}>{es ? "Agréguelas en el paso 2" : "Add them in step 2"}</button></p></>)}
 </section>
-{(hasTimeline) && (<><section style={{marginTop: "24px"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>Symptom notes</h2><ul style={{margin: "0", padding: "0", listStyle: "none", display: "flex", flexDirection: "column", gap: "6px"}}>{(timelineItems).map((e, __i) => (<React.Fragment key={__i}><li style={{display: "flex", gap: "14px"}}><span style={{fontFamily: "'DM Mono',monospace", fontSize: "13px", color: "#3F6E6A", minWidth: "84px", paddingTop: "2px"}}>{e.dateLabel}</span><span>{e.label}</span></li></React.Fragment>))}</ul></section></>)}
+{(hasTimeline) && (<><section style={{marginTop: "24px"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>{es ? "Notas de síntomas" : "Symptom notes"}</h2><ul style={{margin: "0", padding: "0", listStyle: "none", display: "flex", flexDirection: "column", gap: "6px"}}>{(timelineItems).map((e, __i) => (<React.Fragment key={__i}><li style={{display: "flex", gap: "14px"}}><span style={{fontFamily: "'DM Mono',monospace", fontSize: "13px", color: "#3F6E6A", minWidth: "84px", paddingTop: "2px"}}>{e.dateLabel}</span><span>{e.label}</span></li></React.Fragment>))}</ul></section></>)}
 {(sheetHistory.length > 0) && (<><section style={{marginTop: "24px"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>{es ? "Mi historial (escrito por mí)" : "My history (in my words)"}</h2><ul style={{margin: "0", padding: "0", listStyle: "none", display: "flex", flexDirection: "column", gap: "6px"}}>{(sheetHistory).map((h, __i) => (<React.Fragment key={__i}><li style={{display: "flex", gap: "14px"}}><span style={{fontFamily: "'DM Mono',monospace", fontSize: "13px", color: "#3F6E6A", minWidth: "84px", paddingTop: "2px"}}>{h.dateLabel}</span><span>{h.text}</span></li></React.Fragment>))}</ul></section></>)}
-<section style={{marginTop: "24px"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>My questions <span style={{fontWeight: "400", fontSize: "14px", color: "#55635E"}}>— ★ priority first</span></h2>
+<section style={{marginTop: "24px"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>My questions <span style={{fontWeight: "400", fontSize: "14px", color: "#55635E"}}>{es ? "— ★ prioridad primero" : "— ★ priority first"}</span></h2>
 {(hasQs) && (<><ol style={{margin: "0", padding: "0", listStyle: "none", display: "flex", flexDirection: "column", gap: "10px"}}>{(sheetQs).map((q, __i) => (<React.Fragment key={__i}><li style={{display: "flex", gap: "12px", alignItems: "flex-start", breakInside: "avoid"}}><span style={{width: "18px", height: "18px", border: "1.5px solid #6A9C98", borderRadius: "4px", flex: "none", marginTop: "3px"}}></span><span style={{flex: "1"}}><span style={{fontWeight: q.fw}}>{q.star}{q.text}</span><span style={{display: "block", borderBottom: "1px dashed #C9D3C7", height: "26px"}}></span></span></li></React.Fragment>))}</ol></>)}
-{(noQs) && (<><p style={{margin: "0", color: "#55635E"}}>No questions yet.</p></>)}
+{(noQs) && (<><p style={{margin: "0", color: "#55635E"}}>{es ? "Todavía no hay preguntas." : "No questions yet."}</p></>)}
 </section>
-<section style={{marginTop: "28px", breakInside: "avoid"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>Notes during my visit</h2><div style={{display: "flex", flexDirection: "column"}}><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span></div></section>
-<footer style={{marginTop: "28px", paddingTop: "14px", borderTop: "1px solid #E2E8E0", fontSize: "12.5px", color: "#55635E"}}>Prepared by the patient with CareBridge (demo). This sheet contains patient-entered notes for discussion and is not a medical record or medical advice. In an emergency, call 911.</footer>
+<section style={{marginTop: "28px", breakInside: "avoid"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>{es ? "Notas durante mi cita" : "Notes during my visit"}</h2><div style={{display: "flex", flexDirection: "column"}}><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span></div></section>
+<footer style={{marginTop: "28px", paddingTop: "14px", borderTop: "1px solid #E2E8E0", fontSize: "12.5px", color: "#55635E"}}>{es ? "Preparado por el paciente con CareBridge (demo). Esta hoja contiene notas escritas por el paciente para conversar y no es un expediente médico ni consejo médico. En una emergencia, llame al 911." : "Prepared by the patient with CareBridge (demo). This sheet contains patient-entered notes for discussion and is not a medical record or medical advice. In an emergency, call 911."}</footer>
 </article>
 </>)}
 
 <div data-noprint="" style={{display: "flex", justifyContent: "space-between", gap: "12px", marginTop: "24px"}}>
-{(hasPrev) && (<><H as="button" onClick={prevStep} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "13px 22px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>← Back</H></>)}
+{(hasPrev) && (<><H as="button" onClick={prevStep} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "13px 22px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{es ? "← Atrás" : "← Back"}</H></>)}
 {(hasNext) && (<><H as="button" onClick={nextStep} style={{marginLeft: "auto", background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "14px 26px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#1B3B33"}}>{nextLabel} →</H></>)}
 </div>
 </main>

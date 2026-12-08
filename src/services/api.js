@@ -1,7 +1,20 @@
 // Browser-side clients for CareBridge's own server routes. The browser never
 // calls MedlinePlus or Anthropic directly and never holds an API key.
 
+import { offlineSearch, offlineTopic } from "../content/offline/index.js";
+
 const topicCache = new Map();
+
+// Errors that mean "the live service or our /api route is unreachable", where
+// the curated saved copy of MedlinePlus may be able to step in.
+const UNREACHABLE = new Set(["offline", "upstream_unavailable", "bad_response", "dev_function_error", "http_404", "http_500", "http_502", "http_503", "http_504"]);
+const withOffline = (p, fallback) =>
+  p.catch((e) => {
+    if (e?.name === "AbortError" || !UNREACHABLE.has(e?.code)) throw e;
+    const saved = fallback();
+    if (!saved) throw e;
+    return saved;
+  });
 
 async function getJson(url, options) {
   let res;
@@ -33,13 +46,13 @@ export class ApiError extends Error {
 
 export function searchTopics(q, lang, { signal } = {}) {
   const params = new URLSearchParams({ q, lang });
-  return getJson(`/api/medlineplus?${params}`, { signal });
+  return withOffline(getJson(`/api/medlineplus?${params}`, { signal }), () => offlineSearch(q, lang));
 }
 
 export async function getTopic(url, title) {
   const key = url;
   if (topicCache.has(key)) return topicCache.get(key);
-  const p = getJson(`/api/medlineplus?${new URLSearchParams({ url, title })}`).catch((e) => {
+  const p = withOffline(getJson(`/api/medlineplus?${new URLSearchParams({ url, title })}`), () => offlineTopic(url)).catch((e) => {
     topicCache.delete(key);
     throw e;
   });

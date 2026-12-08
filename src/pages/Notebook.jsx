@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { H } from "../ui/H.jsx";
 import { navigate, openTopic } from "../lib/router.js";
 import { resetAll, update, uid, useStore } from "../data/store.js";
-import { PROCEDURES, categoryFor } from "../content/catalog.js";
+import { ALL_GUIDES, categoryFor } from "../content/catalog.js";
+import { downloadVisitPdf } from "../lib/pdf.js";
+import { OPTION_ES } from "../lib/visit.js";
 
 const fmt = (iso, lang) => new Date(iso).toLocaleDateString(lang === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", year: "numeric" }).toUpperCase();
 
@@ -39,7 +41,7 @@ export default function Notebook({ ctx }) {
     procedures: {
       label: es ? "Guías" : "Procedure guides",
       items: s.savedProcedures
-        .map((x) => ({ x, p: PROCEDURES.find((p) => p.id === x.id) }))
+        .map((x) => ({ x, p: ALL_GUIDES.find((p) => p.id === x.id) }))
         .filter(({ p }) => p)
         .map(({ x, p }) => ({
           meta: `${p.kind[lang] || p.kind.en} · ${fmt(x.savedAt, lang)}`,
@@ -74,9 +76,25 @@ export default function Notebook({ ctx }) {
         meta: fmt(x.createdAt, lang),
         title: x.title,
         note: `${x.snapshot.appointment.reason || ""}\n${x.snapshot.questions.length} ${es ? "preguntas" : "questions"}`.trim(),
-        openLabel: es ? "Restaurar y ver" : "Restore & view",
-        onOpen: () => {
-          update((st) => ({ ...st, appointment: { ...x.snapshot.appointment }, questions: x.snapshot.questions.map((q) => ({ ...q })) }));
+        openLabel: es ? "Descargar PDF" : "Download PDF",
+        onOpen: async () => {
+          try {
+            const name = await downloadVisitPdf({ appointment: x.snapshot.appointment, questions: x.snapshot.questions, history: s.history || [], lang, demo: Boolean(s.profile?.demo), optionLabel: (v) => (es && OPTION_ES[v]) || v });
+            toast(es ? `PDF descargado: ${name}` : `PDF downloaded: ${name}`);
+          } catch {
+            toast(es ? "No se pudo crear el PDF." : "Couldn’t create the PDF.");
+          }
+        },
+        altLabel: es ? "Abrir en Mi cita" : "Open in My Visit",
+        onAlt: () => {
+          // Keep the current draft as a backup before replacing it, so nothing is lost.
+          update((st) => {
+            const same = JSON.stringify(st.appointment) === JSON.stringify(x.snapshot.appointment) && JSON.stringify(st.questions) === JSON.stringify(x.snapshot.questions);
+            const hasDraft = st.appointment.reason?.trim() || st.questions.length;
+            const backup = !same && hasDraft ? [{ id: uid(), title: `${es ? "Borrador guardado" : "Saved draft"} · ${fmt(new Date().toISOString(), lang)}`, snapshot: { appointment: st.appointment, questions: st.questions }, createdAt: new Date().toISOString() }] : [];
+            return { ...st, visitSheets: [...backup, ...st.visitSheets], appointment: { ...x.snapshot.appointment }, questions: x.snapshot.questions.map((q) => ({ ...q })) };
+          });
+          toast(es ? "Hoja abierta. Su borrador anterior quedó guardado." : "Sheet opened. Your previous draft was kept in Notebook.");
           navigate("/visit/4");
         },
         delLabel: `${es ? "Quitar" : "Remove"} ${x.title}`,
@@ -89,7 +107,7 @@ export default function Notebook({ ctx }) {
       items: Object.entries(s.careNotes)
         .filter(([, v]) => v?.trim())
         .map(([id, v]) => {
-          const p = PROCEDURES.find((x) => x.id === id);
+          const p = ALL_GUIDES.find((x) => x.id === id);
           return {
             meta: es ? "INSTRUCCIONES DE MI EQUIPO" : "FROM MY CARE TEAM",
             title: p ? p.title[lang] || p.title.en : id,
@@ -191,7 +209,7 @@ export default function Notebook({ ctx }) {
 <span style={{fontFamily: "'DM Mono',monospace", fontSize: "11.5px", letterSpacing: ".05em", color: "#3F6E6A"}}>{it.meta}</span>
 <span style={{fontSize: "19px", fontWeight: "600", letterSpacing: "-.015em", color: "#254D43"}}>{it.title}</span>
 {(it.hasNote) && (<><span style={{fontSize: "14.5px", color: "#3D4A45", background: "#F4F7F2", borderRadius: "10px", padding: "8px 10px", whiteSpace: "pre-line"}}>{it.note}</span></>)}
-<div style={{display: "flex", gap: "8px", marginTop: "auto", paddingTop: "8px"}}><button onClick={it.onOpen} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "9px 16px", fontWeight: "600", fontSize: "14.5px", cursor: "pointer"}}>{it.openLabel}</button><H as="button" onClick={it.onDel} aria-label={it.delLabel} style={{background: "none", border: "1.5px solid #E6D3CB", color: "#8A3A22", borderRadius: "999px", padding: "8px 14px", fontWeight: "600", fontSize: "14.5px", cursor: "pointer"}} hover={{background: "#FBF3EF"}}>{es ? "Quitar" : "Remove"}</H></div>
+<div style={{display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "auto", paddingTop: "8px"}}><button onClick={it.onOpen} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "9px 16px", fontWeight: "600", fontSize: "14.5px", cursor: "pointer"}}>{it.openLabel}</button>{it.onAlt && <button onClick={it.onAlt} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "8px 14px", fontWeight: "600", fontSize: "14.5px", cursor: "pointer"}}>{it.altLabel}</button>}<H as="button" onClick={it.onDel} aria-label={it.delLabel} style={{background: "none", border: "1.5px solid #E6D3CB", color: "#8A3A22", borderRadius: "999px", padding: "8px 14px", fontWeight: "600", fontSize: "14.5px", cursor: "pointer"}} hover={{background: "#FBF3EF"}}>{es ? "Quitar" : "Remove"}</H></div>
 </div>
 </React.Fragment>))}
 </div>

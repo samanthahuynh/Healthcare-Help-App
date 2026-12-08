@@ -222,7 +222,7 @@ export default function Procedure({ ctx }) {
 </React.Fragment>))}
 </div>
 </section>
-<SourceLine org={topic.organization || "National Library of Medicine"} title={topic.title} url={topic.url} retrievedAt={topicState.retrievedAt} lang={lang} />
+<SourceLine org={topic.organization || "National Library of Medicine"} title={topic.title} url={topic.url} retrievedAt={topicState.retrievedAt} offline={Boolean(topicState.offline)} lang={lang} />
 </div>
 <aside style={{display: "flex", flexDirection: "column", gap: "16px", position: "sticky", top: "96px", minWidth: "0"}}>
 <div style={{background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "24px", padding: "22px"}}>

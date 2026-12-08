@@ -11,6 +11,9 @@ import Topic from "./pages/Topic.jsx";
 import Visit from "./pages/Visit.jsx";
 import Procedures from "./pages/Procedures.jsx";
 import Procedure from "./pages/Procedure.jsx";
+import ReleaseGuide from "./pages/ReleaseGuide.jsx";
+import Clinic from "./pages/Clinic.jsx";
+import Welcome from "./pages/Welcome.jsx";
 import Notebook from "./pages/Notebook.jsx";
 import History from "./pages/History.jsx";
 import Login, { Avatar } from "./pages/Login.jsx";
@@ -177,7 +180,7 @@ export default function App() {
     { key: "privacy", en: "Privacy", es: "Privacidad" },
     { key: "sources", en: "Sources", es: "Fuentes" },
     { key: "disclaimer", en: "Not medical advice", es: "No es consejo médico" },
-  ].map((f) => ({ label: f[lang] || f.en, onClick: () => openInfo(f.key) }));
+  ].map((f) => ({ label: f[lang] || f.en, onClick: () => openInfo(f.key) })).concat([{ label: lang === "es" ? "Para clínicas (demo)" : "For clinics (demo)", onClick: () => navigate("/clinic") }]);
 
   const ctx = { lang, t, prefs, wide, narrow, toast: showToast, openInfo, openPrefs, setPref, route, account: signedIn ? account : null };
 
@@ -194,11 +197,15 @@ export default function App() {
       case "next":
         return <Procedures ctx={ctx} />;
       case "procedure":
-        return <Procedure ctx={ctx} key={route.param} />;
+        return route.param === "carpaltunnelrelease" ? <ReleaseGuide ctx={ctx} /> : <Procedure ctx={ctx} key={route.param} />;
       case "notebook":
         return <Notebook ctx={ctx} />;
       case "history":
         return <History ctx={ctx} />;
+      case "clinic":
+        return <Clinic ctx={ctx} />;
+      case "welcome":
+        return <Welcome ctx={ctx} />;
       case "login":
         return <Login ctx={ctx} />;
       default:

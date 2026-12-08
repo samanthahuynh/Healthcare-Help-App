@@ -117,6 +117,8 @@ export default function Understand({ ctx }) {
 
   const catDef = CATEGORIES.find((c) => c.id === cat);
 
+  const cats = CATEGORIES.map((c) => ({ label: c[lang] || c.en, on: cat === c.id, onClick: () => setCat(c.id) }));
+
   const isSaved = (url) => savedTopics.some((s) => s.url === url);
   const toggleSave = (item) => {
     const saved = isSaved(item.url);
@@ -190,26 +192,35 @@ export default function Understand({ ctx }) {
 
   return (
 <>
-<main style={{maxWidth: "800px", margin: "0 auto", padding: "36px 20px 120px", animation: "cbUp .35s ease"}}>
+<main style={{maxWidth: "1120px", margin: "0 auto", padding: "36px 20px 120px", animation: "cbUp .35s ease"}}>
 <h1 style={{margin: "0", fontSize: "clamp(32px,5vw,44px)", lineHeight: "1.15", letterSpacing: "-.02em", fontWeight: "700", color: "#254D43"}}>{t.und.title}</h1>
 <p style={{margin: "10px 0 0", fontSize: "20px", color: "#2F3B37"}}>{es ? "Escriba el nombre de un problema de salud o elija uno de la lista." : "Type the name of a health problem, or pick one from the list."}</p>
 <label htmlFor="lib-search" style={{display: "block", marginTop: "24px", fontSize: "19px", fontWeight: "700"}}>{t.und.search}</label>
-<div style={{marginTop: "8px", position: "relative"}}>
+<div style={{marginTop: "8px", position: "relative", maxWidth: "760px"}}>
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#254D43" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" style={{position: "absolute", left: "18px", top: "50%", transform: "translateY(-50%)"}}><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
 <H as="input" id="lib-search" type="search" value={search} onChange={setSearch} placeholder={es ? "Por ejemplo: túnel carpiano" : "For example: carpal tunnel"} style={{width: "100%", minHeight: "64px", padding: "14px 18px 14px 54px", borderRadius: "14px", border: "2px solid #7F8F88", background: "#FFFFFF", fontSize: "20px"}} focusStyle={{border: "2px solid #254D43"}} />
+</div>
+<div role="group" aria-label={es ? "Filtrar por tema" : "Filter by body area"} style={{display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "18px"}}>
+{cats.map((c, __i) => <button key={__i} aria-pressed={c.on} onClick={c.onClick} style={{minHeight: "48px", borderRadius: "12px", padding: "8px 16px", fontSize: "17px", fontWeight: "600", cursor: "pointer", border: `2px solid ${c.on ? "#254D43" : "#B9C6B8"}`, background: c.on ? "#254D43" : "#FFFFFF", color: c.on ? "#FFFFFF" : "#1F2B27"}}>{c.label}</button>)}
 </div>
 <p aria-live="polite" style={{margin: "22px 0 0", color: "#2F3B37", fontSize: "17px", fontWeight: "600"}}>{resultLabel}</p>
 {loading && <div style={{display: "flex", flexDirection: "column", gap: "12px", marginTop: "12px"}}><Loading height="90px" lines={2} /><Loading height="90px" lines={2} /></div>}
 {failed && <div style={{marginTop: "14px"}}><ErrorCard message={state.message} onRetry={() => runSearch(search)} fallbackHref={MEDLINEPLUS_SEARCH(search, lang)} /></div>}
 {(hasResults && searching && state.offline) && <OfflineNote retrievedAt={state.retrievedAt} lang={lang} style={{marginTop: "14px"}} />}
 {(hasResults) && (<>
-<ul style={{listStyle: "none", padding: "0", margin: "12px 0 0", display: "flex", flexDirection: "column", gap: "10px"}}>
-{(library).map((c, __i) => (<li key={__i} style={{display: "flex", alignItems: "stretch", gap: "8px"}}>
-<H as="button" onClick={c.onOpen} style={{flex: "1", minHeight: "72px", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", background: "#FFFFFF", border: "2px solid #B9C6B8", borderRadius: "16px", padding: "14px 18px", cursor: "pointer", color: "#1F2B27"}} hover={{background: "#EAF2EB", border: "2px solid #254D43"}}>
-<span><span style={{display: "block", fontSize: "21px", fontWeight: "700", color: "#254D43"}}>{c.name}</span>{searching && c.sub && <span style={{display: "block", fontSize: "16px", color: "#3D4A45", marginTop: "4px"}}>{c.sub}</span>}</span>
-<span aria-hidden="true" style={{fontSize: "28px", color: "#254D43"}}>›</span>
-</H>
-<H as="button" onClick={c.onSave} aria-pressed={c.saved} aria-label={c.saveLabel} title={c.saveLabel} style={{flex: "none", width: "72px", borderRadius: "16px", border: "2px solid #B9C6B8", background: "#FFFFFF", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "2px", color: "#254D43", fontSize: "14px", fontWeight: "700"}} hover={{background: "#EAF2EB"}}><svg width="22" height="22" viewBox="0 0 24 24" fill={c.saveFill} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg>{c.saved ? (es ? "Guardado" : "Saved") : (es ? "Guardar" : "Save")}</H>
+<ul style={{listStyle: "none", padding: "0", margin: "12px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,300px),1fr))", gap: "16px"}}>
+{(library).map((c, __i) => (<li key={__i} style={{display: "flex"}}>
+<article style={{width: "100%", background: "#FFFFFF", border: "2px solid #DDE4DB", borderRadius: "20px", overflow: "hidden", display: "flex", flexDirection: "column"}}>
+<div style={{background: c.tint, padding: "12px 18px", fontSize: "16px", fontWeight: "700", color: "#254D43"}}>{c.cat}</div>
+<div style={{padding: "16px 18px 18px", display: "flex", flexDirection: "column", gap: "8px", flex: "1"}}>
+<h2 style={{margin: "0", fontSize: "22px", fontWeight: "700", color: "#254D43", lineHeight: "1.25"}}>{c.name}</h2>
+{searching && c.sub && <p style={{margin: "0", fontSize: "16px", color: "#3D4A45"}}>{c.sub}</p>}
+<div style={{display: "flex", gap: "8px", marginTop: "auto", paddingTop: "8px"}}>
+<H as="button" onClick={c.onOpen} style={{flex: "1", minHeight: "52px", background: "#254D43", color: "#FFFFFF", border: "none", borderRadius: "14px", padding: "10px 16px", fontWeight: "700", fontSize: "17px", cursor: "pointer"}} hover={{background: "#1B3B33"}}>{es ? "Leer" : "Read"}<span style={{position: "absolute", left: "-9999px"}}> {c.name}</span></H>
+<H as="button" onClick={c.onSave} aria-pressed={c.saved} aria-label={c.saveLabel} title={c.saveLabel} style={{minHeight: "52px", display: "flex", alignItems: "center", gap: "6px", borderRadius: "14px", border: "2px solid #254D43", background: "#FFFFFF", cursor: "pointer", color: "#254D43", padding: "8px 14px", fontSize: "16px", fontWeight: "700"}} hover={{background: "#EAF2EB"}}><svg width="20" height="20" viewBox="0 0 24 24" fill={c.saveFill} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg>{c.saved ? (es ? "Guardado" : "Saved") : (es ? "Guardar" : "Save")}</H>
+</div>
+</div>
+</article>
 </li>))}
 </ul>
 <p style={{margin: "14px 0 0", fontSize: "16px", color: "#3D4A45"}}>{es ? "Toda la información viene de MedlinePlus en español, de la Biblioteca Nacional de Medicina de EE. UU." : "All information comes from MedlinePlus, from the U.S. National Library of Medicine."}</p>
@@ -221,8 +232,8 @@ export default function Understand({ ctx }) {
 <button onClick={clearSearch} style={{minHeight: "52px", background: "#254D43", color: "#FFFFFF", border: "none", borderRadius: "14px", padding: "12px 22px", fontWeight: "700", cursor: "pointer"}}>{es ? "Borrar la búsqueda" : "Clear search"}</button>
 </div>
 </>)}
-<H as="button" onClick={() => navigate("/next")} style={{marginTop: "28px", width: "100%", minHeight: "60px", textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "center", background: "#F1F5EF", border: "none", borderRadius: "14px", padding: "12px 18px", fontSize: "18px", fontWeight: "700", color: "#254D43", cursor: "pointer"}} hover={{background: "#E2ECE1"}}>{es ? "Guías de cirugía y recuperación" : "Surgery and recovery guides"}<span aria-hidden="true">›</span></H>
-<section id="terms" aria-labelledby="terms-h" style={{marginTop: "48px"}}>
+<H as="button" onClick={() => navigate("/next")} style={{marginTop: "28px", width: "100%", maxWidth: "760px", minHeight: "60px", textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "center", background: "#F1F5EF", border: "none", borderRadius: "14px", padding: "12px 18px", fontSize: "18px", fontWeight: "700", color: "#254D43", cursor: "pointer"}} hover={{background: "#E2ECE1"}}>{es ? "Guías de cirugía y recuperación" : "Surgery and recovery guides"}<span aria-hidden="true">›</span></H>
+<section id="terms" aria-labelledby="terms-h" style={{marginTop: "48px", maxWidth: "760px"}}>
 <h2 id="terms-h" style={{margin: "0", fontSize: "28px", fontWeight: "700", color: "#254D43"}}>{es ? "Términos médicos, en palabras sencillas" : "Medical terms, in plain words"}</h2>
 <p style={{margin: "8px 0 0", color: "#2F3B37"}}>{es ? "¿Escuchó una palabra que no entendió? Búsquela aquí. La respuesta viene de MedlinePlus." : "Heard a word you didn’t understand? Look it up here. The answer comes from MedlinePlus."}</p>
 <form onSubmit={(e) => { e.preventDefault(); lookupTerm(); }} style={{display: "flex", gap: "8px", marginTop: "18px", maxWidth: "560px"}}>

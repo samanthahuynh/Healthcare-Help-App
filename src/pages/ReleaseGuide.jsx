@@ -98,7 +98,7 @@ export default function ReleaseGuide({ ctx }) {
   };
   const toggleSave = () => {
     update((s) => ({ ...s, savedProcedures: isSaved ? s.savedProcedures.filter((x) => x.id !== CTR_GUIDE.id) : [{ id: CTR_GUIDE.id, savedAt: new Date().toISOString() }, ...s.savedProcedures] }));
-    toast(isSaved ? (es ? "Quitado del cuaderno" : "Removed from Notebook") : es ? "Guía guardada en el cuaderno" : "Guide saved to Notebook");
+    toast(isSaved ? (es ? "Quitado de Mis notas" : "Removed from My notes") : es ? "Guía guardada en Mis notas" : "Guide saved to My notes");
   };
   const addQs = () => {
     const chosen = CTR_QUESTIONS.filter((_, i) => picked[i]).map((q) => q[lang] || q.en);
@@ -114,7 +114,7 @@ export default function ReleaseGuide({ ctx }) {
   };
   const saveNote = () => {
     update((s) => ({ ...s, careNotes: { ...s.careNotes, [CTR_GUIDE.id]: draft.slice(0, 4000) } }));
-    toast(es ? "Notas guardadas en el cuaderno" : "Notes saved to Notebook");
+    toast(es ? "Notas guardadas en Mis notas" : "Notes saved to My notes");
   };
 
   const btn = { background: GREEN, color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "13px 20px", fontWeight: "600", cursor: "pointer" };
@@ -137,7 +137,7 @@ export default function ReleaseGuide({ ctx }) {
           </p>
         </div>
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          <H as="button" onClick={toggleSave} aria-pressed={isSaved} style={{ ...outline, background: isSaved ? "#EAF2EB" : "transparent" }} hover={{ background: "#EAF2EB" }}>{isSaved ? (es ? "Guardada ✓" : "Saved ✓") : es ? "Guardar en el cuaderno" : "Save to Notebook"}</H>
+          <H as="button" onClick={toggleSave} aria-pressed={isSaved} style={{ ...outline, background: isSaved ? "#EAF2EB" : "transparent" }} hover={{ background: "#EAF2EB" }}>{isSaved ? (es ? "Guardada ✓" : "Saved ✓") : es ? "Guardar en Mis notas" : "Save to My notes"}</H>
           <H as="button" onClick={() => openTopic(CTR_SOURCES.cts.url[lang], CTR_SOURCES.cts.title[lang])} style={outline} hover={{ background: "#EAF2EB" }}>{es ? "Leer sobre el síndrome" : "Read about the condition"}</H>
         </div>
       </div>

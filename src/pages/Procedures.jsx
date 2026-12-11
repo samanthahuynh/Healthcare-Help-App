@@ -40,12 +40,12 @@ export default function Procedures({ ctx }) {
       tint: tintFor(p.id),
       short: l === undefined ? (es ? "Cargando resumen de MedlinePlus…" : "Loading MedlinePlus summary…") : l || (es ? "Guía de MedlinePlus." : "MedlinePlus guide."),
       saved: isSaved,
-      saveLabel: isSaved ? (es ? `Quitar ${name} del cuaderno` : `Remove ${name} from Notebook`) : es ? `Guardar ${name}` : `Save ${name}`,
+      saveLabel: isSaved ? (es ? `Quitar ${name} de Mis notas` : `Remove ${name} from My notes`) : es ? `Guardar ${name}` : `Save ${name}`,
       saveFill: isSaved ? "currentColor" : "none",
       onOpen: () => navigate(`/procedure/${p.id}`),
       onSave: () => {
         update((s) => ({ ...s, savedProcedures: isSaved ? s.savedProcedures.filter((x) => x.id !== p.id) : [{ id: p.id, savedAt: new Date().toISOString() }, ...s.savedProcedures] }));
-        toast(isSaved ? (es ? "Quitado del cuaderno" : "Removed from Notebook") : es ? "Guardado en el cuaderno" : "Saved to Notebook");
+        toast(isSaved ? (es ? "Quitado de Mis notas" : "Removed from My notes") : es ? "Guardado en Mis notas" : "Saved to My notes");
       },
     };
   });
@@ -53,7 +53,6 @@ export default function Procedures({ ctx }) {
   return (
 <>
 <main style={{maxWidth: "1280px", margin: "0 auto", padding: "44px 24px 110px", animation: "cbUp .35s ease"}}>
-<div style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", letterSpacing: ".08em", textTransform: "uppercase", color: "#3F6E6A"}}>{t.next.eyebrow}</div>
 <h1 style={{margin: "10px 0 0", fontSize: "clamp(36px,4.6vw,60px)", lineHeight: "1.02", letterSpacing: "-.04em", fontWeight: "600", color: "#254D43"}}>{t.next.title}</h1>
 <p style={{margin: "12px 0 0", fontSize: "19px", color: "#3D4A45", maxWidth: "680px"}}>{es ? "Guías generales de MedlinePlus sobre procedimientos comunes: para qué sirven, qué suele pasar y qué preguntar a su equipo." : "General MedlinePlus guides to common procedures: what they’re for, what usually happens, and what to ask your team."}</p>
 <div role="note" style={{marginTop: "24px", display: "flex", gap: "14px", alignItems: "flex-start", background: "#F7E7E0", borderRadius: "20px", padding: "18px 20px", maxWidth: "900px"}}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A3E2B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flex: "none", marginTop: "2px"}}><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg><p style={{margin: "0", color: "#5C2E20", fontSize: "15.5px"}}>{es ? <><strong>Educación general, no sus instrucciones.</strong> Siga siempre las instrucciones personalizadas de su propio equipo de salud. Si tiene preguntas sobre su atención, comuníquese con ellos. En una emergencia, llame al 911.</> : <><strong>General education, not your instructions.</strong> Always follow the individualized instructions from your own care team. For questions about your care, contact your treating team. In an emergency, call 911.</>}</p></div>

@@ -54,7 +54,7 @@ src/                     React app (Vite). UI ported from the CareBridge design 
   pages/                 Landing, Dashboard, Understand, Topic, Visit, Procedures, Procedure, Notebook
   content/               Featured topics, procedures, lab tests (LOINC codes), question prompts, About/Privacy/Sources text (en/es)
   data/store.js          Local storage adapter (same contract a Supabase adapter will use)
-  data/demo.js           Fictional demo profile "Maya R."
+  pages/Start.jsx        First-visit steps: language, name, text size (saved in this browser only)
   i18n/                  Prepared English/Spanish strings + translation provider interface
   services/api.js        Calls to the app's own /api routes (never to third parties directly)
 netlify/functions/

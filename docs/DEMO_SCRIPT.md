@@ -1,5 +1,7 @@
 # CareBridge demo script (about 6 minutes)
 
+> Note (2026-12-08): the app no longer ships a fictional sample patient. New visitors start with the "Get started" steps (language, name, text size), so for a presentation, walk through those steps first and type the sample details yourself.
+
 All data in this demo is fictional. Say so once at the start.
 
 ## Before you present (5 minutes, once)

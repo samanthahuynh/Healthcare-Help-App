@@ -1,138 +1,200 @@
-import React from "react";
+import React, { useState } from "react";
 import { H } from "../ui/H.jsx";
 import { navigate } from "../lib/router.js";
+import { LanguageReview } from "../ui/Status.jsx";
+import { reviewStatus } from "../content/review.js";
+import { authConfigured, signInWithGoogle, useAuth } from "../lib/auth.js";
+import { GoogleG } from "./Login.jsx";
 
-export default function Landing({ ctx }) {
-  const { openPrefs } = ctx;
-  const goDash = () => navigate("/home");
-  const scrollHow = () => document.getElementById("how")?.scrollIntoView({ behavior: ctx.prefs.reduceMotion ? "auto" : "smooth" });
+const GREEN = "#254D43";
 
-  const pillars = [
-    { n: "1", tag: "UNDERSTAND", tint: "#DCE8DC", title: "Understand your health", desc: "Read trusted MedlinePlus health topics in simple, visual, or detailed form, in English or Spanish.", cta: "Explore the library", path: "/understand" },
-    { n: "2", tag: "PREPARE", tint: "#F3DCD2", title: "Prepare for your visit", desc: "Organize what you want to say, build a question list, and print a one-page sheet to bring along.", cta: "Start preparing", path: "/visit/1" },
-    { n: "3", tag: "NEXT STEPS", tint: "#E2ECEA", title: "Know what comes next", desc: "Read general guides to common tests and procedures, and keep your care team’s instructions in one place.", cta: "See procedure guides", path: "/next" },
-  ].map((p) => ({ ...p, onClick: () => navigate(p.path) }));
+const T = {
+  en: {
+    tag: "Free · No account needed",
+    title: "Healthcare explained your way.",
+    lead: "CareBridge helps you understand your health and get ready for your doctor visits, in plain words and at your own pace.",
+    start: "Get started",
+    home: "Go to my home page",
+    how: "See how it works",
+    google: "Sign in with Google",
+    googleNote: "Have a Google account? Sign in or create your CareBridge account with it. Or get started as a guest, no account needed.",
+    opening: "Opening Google…",
+    goalH: "Our goal",
+    goal: [
+      "Doctor visits can feel rushed, and medical words can be hard to follow. It’s easy to leave an appointment with questions you never got to ask.",
+      "Our goal is to help every patient walk into an appointment understanding their health and ready with their questions, whatever their age, language or reading level.",
+    ],
+    goalNote: "CareBridge supports your doctor and care team. It never replaces them.",
+    howH: "How it works",
+    steps: [
+      ["Set it up for you", "Tell us your name, and choose your language and a text size that’s easy to read."],
+      ["Learn in plain words", "Look up a health problem. Read it simply, with pictures, or in full detail."],
+      ["Write down your questions", "Note what’s been going on and pick the questions that matter most to you."],
+      ["Bring your sheet", "Print a one-page visit sheet, or show it on your phone at your appointment."],
+    ],
+    benH: "How CareBridge helps",
+    benefits: [
+      ["Plain words", "Health topics explained simply first, with more detail only if you want it."],
+      ["Information you can trust", "Health topics come from MedlinePlus, from the U.S. National Library of Medicine."],
+      ["Your language", "Use CareBridge in English or Spanish."],
+      ["Easy to see and use", "Large text, big buttons and higher contrast settings."],
+      ["Ready for your visit", "Your most important questions go first, so they get asked."],
+      ["Private", "What you type stays on this phone or computer. No account needed."],
+    ],
+    endH: "Ready when you are.",
+    end: "It takes about a minute to set up.",
+    disclaimer: "CareBridge is for education. It does not diagnose or give medical advice. In an emergency, call 911.",
+  },
+  es: {
+    tag: "Gratis · No necesita cuenta",
+    title: "La salud explicada a su manera.",
+    lead: "CareBridge le ayuda a entender su salud y a prepararse para sus citas médicas, con palabras sencillas y a su propio ritmo.",
+    start: "Empezar",
+    home: "Ir a mi página de inicio",
+    how: "Ver cómo funciona",
+    google: "Iniciar sesión con Google",
+    googleNote: "¿Tiene cuenta de Google? Úsela para iniciar sesión o crear su cuenta de CareBridge. O empiece como invitado, sin cuenta.",
+    opening: "Abriendo Google…",
+    goalH: "Nuestra meta",
+    goal: [
+      "Las citas médicas pueden sentirse apresuradas y las palabras médicas pueden ser difíciles de entender. Es fácil salir de una cita con preguntas que no alcanzó a hacer.",
+      "Nuestra meta es que cada paciente llegue a su cita entendiendo su salud y con sus preguntas listas, sin importar su edad, su idioma o su nivel de lectura.",
+    ],
+    goalNote: "CareBridge apoya a su médico y a su equipo de salud. Nunca los reemplaza.",
+    howH: "Cómo funciona",
+    steps: [
+      ["Ajústelo a su gusto", "Díganos su nombre y elija su idioma y un tamaño de texto fácil de leer."],
+      ["Aprenda con palabras sencillas", "Busque un problema de salud. Léalo de forma sencilla, con imágenes o en detalle."],
+      ["Anote sus preguntas", "Escriba lo que le ha pasado y elija las preguntas más importantes para usted."],
+      ["Lleve su hoja", "Imprima una hoja de una página o muéstrela en su teléfono durante la cita."],
+    ],
+    benH: "Cómo le ayuda CareBridge",
+    benefits: [
+      ["Palabras sencillas", "Primero una explicación simple, y más detalle solo si lo desea."],
+      ["Información confiable", "Los temas de salud vienen de MedlinePlus, de la Biblioteca Nacional de Medicina de EE. UU."],
+      ["Su idioma", "Use CareBridge en inglés o en español."],
+      ["Fácil de ver y usar", "Texto grande, botones grandes y opción de más contraste."],
+      ["Listo para su cita", "Sus preguntas más importantes van primero, para que no se queden sin hacer."],
+      ["Privado", "Lo que escribe se queda en este teléfono o computadora. No necesita cuenta."],
+    ],
+    endH: "Cuando usted quiera.",
+    end: "Prepararlo toma más o menos un minuto.",
+    disclaimer: "CareBridge es educativo. No hace diagnósticos ni da consejos médicos. En una emergencia, llame al 911.",
+  },
+};
 
-  const journey = [
-    { n: "1", bg: "#A8BFA8", title: "Learn the basics", desc: "Look up a condition or a word you heard, explained at the level that works for you." },
-    { n: "2", bg: "#E9B8A6", title: "Write it down", desc: "Note what’s been going on in your own words. CareBridge doesn’t analyze it." },
-    { n: "3", bg: "#DCE8DC", title: "Ask your questions", desc: "Bring a prioritized question list so the most important things get covered." },
-    { n: "4", bg: "#F3DCD2", title: "Follow your plan", desc: "Save your care team’s instructions next to trusted background information." },
-  ];
+const ICONS = [
+  "M4 6h16M4 12h10M4 18h7", // plain words
+  "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", // trust
+  "M3 5h12M9 3v2M4.5 13s3-2 4.5-8M6 9s2 4 6 5M12 20l4-9 4 9M13.5 17h5", // language
+  "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", // see
+  "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9", // ready
+  "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4", // private
+];
 
-  const accessFeatures = [
-    { tag: "READING LEVEL", bg: "#EAF2EB", title: "Simple, visual, or detailed", desc: "Switch how deep each explanation goes." },
-    { tag: "LANGUAGE", bg: "#F7E7E0", title: "English & Spanish", desc: "Health topics from MedlinePlus en español." },
-    { tag: "VISION", bg: "#E2ECEA", title: "Larger text & contrast", desc: "Adjust text size, contrast, and motion." },
-    { tag: "PRIVACY", bg: "#EFE9D8", title: "Your notes stay with you", desc: "Saved only in your browser. Never sent to AI." },
-  ];
+/** "Our goal" page: what CareBridge is for, how it works, and why it helps. Shown before setup on a first visit. */
+export default function Landing({ ctx, started }) {
+  const { lang, prefs } = ctx;
+  const t = T[lang] || T.en;
+  const go = () => navigate(started ? "/home" : "/start");
+  const auth = useAuth();
+  const signedIn = auth.status === "signedIn";
+  const [busy, setBusy] = useState(false);
+  const google = async () => {
+    setBusy(true);
+    try {
+      await signInWithGoogle("#/start?step=2"); // leaves the page for Google
+    } catch {
+      setBusy(false);
+      navigate("/login");
+    }
+  };
+  const scrollHow = () => document.getElementById("how")?.scrollIntoView({ behavior: prefs.reduceMotion ? "auto" : "smooth" });
+  const primary = { minHeight: "60px", background: GREEN, color: "#FFFFFF", border: "none", borderRadius: "16px", padding: "14px 28px", fontWeight: 700, fontSize: "20px", cursor: "pointer" };
+  const secondary = { minHeight: "60px", background: "#FFFFFF", color: GREEN, border: `2px solid ${GREEN}`, borderRadius: "16px", padding: "12px 24px", fontWeight: 700, fontSize: "19px", cursor: "pointer" };
+  const sectionH = { margin: 0, fontSize: "clamp(28px,4vw,38px)", lineHeight: "1.2", letterSpacing: "-.02em", fontWeight: 700, color: GREEN };
 
   return (
-<>
-<main>
-<section style={{maxWidth: "1280px", margin: "0 auto", padding: "56px 24px 80px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,440px),1fr))", gap: "56px", alignItems: "center"}}>
-<div style={{animation: "cbUp .5s ease"}}>
-<div style={{display: "inline-flex", alignItems: "center", gap: "8px", fontFamily: "'DM Mono',monospace", fontSize: "12px", letterSpacing: ".08em", textTransform: "uppercase", color: "#3F6E6A", background: "#EAF2EB", padding: "7px 12px", borderRadius: "999px"}}><span style={{width: "7px", height: "7px", borderRadius: "50%", background: "#6A9C98"}}></span>Patient education · Visit preparation</div>
-<h1 style={{fontSize: "clamp(46px,6.6vw,88px)", lineHeight: ".98", letterSpacing: "-.045em", fontWeight: "600", margin: "24px 0 0", color: "#254D43", textWrap: "balance"}}>Healthcare explained <span style={{fontStyle: "italic", fontWeight: "500", color: "#6A9C98"}}>your way.</span></h1>
-<p style={{fontSize: "clamp(19px,1.6vw,22px)", lineHeight: "1.5", color: "#3D4A45", maxWidth: "520px", margin: "26px 0 0", textWrap: "pretty"}}>Understand your health, prepare for appointments, and take the next step with confidence.</p>
-<div style={{display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "34px"}}>
-<H as="button" onClick={goDash} style={{display: "inline-flex", alignItems: "center", gap: "10px", background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "16px 26px", fontSize: "17px", fontWeight: "600", cursor: "pointer", transition: "background .2s,transform .2s"}} hover={{background: "#1B3B33", transform: "translateY(-1px)"}}>Explore CareBridge<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"></path></svg></H>
-<H as="button" onClick={scrollHow} style={{background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "15px 24px", fontSize: "17px", fontWeight: "600", cursor: "pointer", transition: "background .2s"}} hover={{background: "#EAF2EB"}}>How It Works</H>
-</div>
-<p style={{margin: "26px 0 0", fontSize: "14.5px", color: "#55635E", display: "flex", alignItems: "center", gap: "8px"}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3F6E6A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Supports — never replaces — your healthcare team.</p>
-</div>
-<div aria-hidden="true" style={{position: "relative", background: "#EAF2EB", borderRadius: "36px", padding: "44px 28px 64px", minHeight: "520px", overflow: "hidden"}}>
-<div style={{position: "absolute", width: "380px", height: "380px", borderRadius: "50%", background: "#DCE8DC", right: "-120px", top: "-120px"}}></div>
-<div style={{position: "absolute", width: "180px", height: "180px", borderRadius: "50%", background: "#F3DCD2", left: "-60px", bottom: "-60px"}}></div>
-<div style={{position: "relative", maxWidth: "420px", margin: "0 auto", background: "#FFFEFB", borderRadius: "24px", padding: "24px", boxShadow: "0 30px 60px -30px rgba(37,77,67,.45)", border: "1px solid #E2E8E0"}}>
-<div style={{fontFamily: "'DM Mono',monospace", fontSize: "11px", letterSpacing: ".06em", color: "#55635E"}}>UNDERSTAND › BONES &amp; JOINTS</div>
-<div style={{fontSize: "24px", fontWeight: "600", letterSpacing: "-.02em", color: "#254D43", marginTop: "8px"}}>Carpal tunnel syndrome</div>
-<div style={{display: "flex", gap: "4px", background: "#F1F4EF", borderRadius: "12px", padding: "4px", marginTop: "16px"}}>
-<span style={{flex: "1", textAlign: "center", padding: "8px", borderRadius: "9px", background: "#254D43", color: "#FAF9F6", fontSize: "13px", fontWeight: "600"}}>Simple</span>
-<span style={{flex: "1", textAlign: "center", padding: "8px", fontSize: "13px", color: "#3D4A45"}}>Visual</span>
-<span style={{flex: "1", textAlign: "center", padding: "8px", fontSize: "13px", color: "#3D4A45"}}>Detailed</span>
-</div>
-<div style={{marginTop: "16px", background: "#EAF2EB", borderRadius: "16px", padding: "16px"}}>
-<div style={{fontFamily: "'DM Mono',monospace", fontSize: "11px", letterSpacing: ".08em", color: "#254D43", fontWeight: "500"}}>IN SIMPLE TERMS</div>
-<div style={{fontSize: "15px", lineHeight: "1.5", marginTop: "6px"}}>A nerve in your wrist gets squeezed, which can make your fingers feel numb or tingly.</div>
-</div>
-<div style={{display: "flex", alignItems: "flex-end", justifyContent: "center", gap: "6px", marginTop: "18px", height: "78px", background: "#F6F8F4", borderRadius: "16px", padding: "12px"}}>
-<div style={{width: "70%", height: "54px", borderRadius: "30px 30px 14px 14px", border: "2px solid #A8BFA8", borderTop: "7px solid #254D43", display: "flex", alignItems: "center", justifyContent: "center", gap: "5px", padding: "0 10px"}}>
-<span style={{width: "10px", height: "10px", borderRadius: "50%", background: "#C9D8C5"}}></span><span style={{width: "10px", height: "10px", borderRadius: "50%", background: "#C9D8C5"}}></span><span style={{width: "16px", height: "16px", borderRadius: "50%", background: "#E9B8A6", border: "2px solid #C97F67"}}></span><span style={{width: "10px", height: "10px", borderRadius: "50%", background: "#C9D8C5"}}></span><span style={{width: "10px", height: "10px", borderRadius: "50%", background: "#C9D8C5"}}></span>
-</div>
-</div>
-</div>
-<div style={{position: "absolute", left: "18px", bottom: "22px", width: "250px", background: "#FFFEFB", borderRadius: "18px", padding: "14px 16px", boxShadow: "0 20px 40px -20px rgba(37,77,67,.5)", border: "1px solid #E2E8E0"}}>
-<div style={{fontSize: "12px", fontWeight: "600", color: "#3F6E6A"}}>My questions · 3</div>
-<div style={{display: "flex", gap: "8px", alignItems: "flex-start", marginTop: "8px", fontSize: "13px", lineHeight: "1.35"}}><svg width="14" height="14" viewBox="0 0 24 24" fill="#E9B8A6" stroke="#C97F67" strokeWidth="1.5" style={{flex: "none", marginTop: "2px"}}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>What should I expect during recovery?</div>
-<div style={{display: "flex", gap: "8px", alignItems: "flex-start", marginTop: "6px", fontSize: "13px", lineHeight: "1.35", color: "#55635E"}}><span style={{width: "14px", flex: "none"}}></span>Do I need a nerve test?</div>
-</div>
-<div style={{position: "absolute", right: "18px", top: "18px", background: "#254D43", color: "#FAF9F6", borderRadius: "16px", padding: "12px 14px", width: "170px", boxShadow: "0 20px 40px -20px rgba(37,77,67,.6)"}}>
-<div style={{fontSize: "11px", fontFamily: "'DM Mono',monospace", letterSpacing: ".06em", color: "#A8BFA8"}}>VISIT · NOV 4</div>
-<div style={{fontSize: "13px", marginTop: "4px"}}>Prep 75% ready</div>
-<div style={{height: "5px", background: "rgba(255,255,255,.18)", borderRadius: "9px", marginTop: "8px"}}><div style={{width: "75%", height: "100%", background: "#E9B8A6", borderRadius: "9px"}}></div></div>
-</div>
-</div>
-</section>
+    <main>
+      <section style={{ maxWidth: "1120px", margin: "0 auto", padding: "48px 20px 56px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))", gap: "40px", alignItems: "center" }}>
+        <div>
+          <p style={{ margin: 0, display: "inline-block", background: "#EAF2EB", color: GREEN, fontWeight: 700, fontSize: "16px", padding: "6px 14px", borderRadius: "999px" }}>{t.tag}</p>
+          <h1 style={{ margin: "18px 0 0", fontSize: "clamp(40px,6vw,64px)", lineHeight: "1.05", letterSpacing: "-.03em", fontWeight: 700, color: GREEN }}>{t.title}</h1>
+          <p style={{ margin: "18px 0 0", fontSize: "21px", lineHeight: "1.5", color: "#2F3B37", maxWidth: "540px" }}>{t.lead}</p>
+          {lang === "es" && <LanguageReview review={reviewStatus("ui")} style={{ marginTop: "18px" }} />}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "28px" }}>
+            <H as="button" onClick={go} style={primary} hover={{ background: "#1B3B33" }}>{started ? t.home : t.start} →</H>
+            {!started && !signedIn && authConfigured ? (
+              <H as="button" onClick={google} disabled={busy} style={{ ...secondary, display: "inline-flex", alignItems: "center", gap: "10px", color: "#1F1F1F", border: "2px solid #747775" }} hover={{ background: "#F4F7F2" }}>
+                <GoogleG size={24} />
+                {busy ? t.opening : t.google}
+              </H>
+            ) : (
+              <H as="button" onClick={scrollHow} style={secondary} hover={{ background: "#EAF2EB" }}>{t.how}</H>
+            )}
+          </div>
+          {!started && !signedIn && authConfigured && <p style={{ margin: "14px 0 0", fontSize: "17px", color: "#3D4A45", maxWidth: "520px" }}>{t.googleNote}</p>}
+        </div>
+        <div aria-hidden="true" style={{ background: "#EAF2EB", borderRadius: "28px", padding: "28px", display: "flex", flexDirection: "column", gap: "12px" }}>
+          {t.steps.map(([title], i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: "14px", background: "#FFFFFF", borderRadius: "18px", padding: "16px 18px", boxShadow: "0 10px 24px -20px rgba(37,77,67,.6)" }}>
+              <span style={{ flex: "none", width: "40px", height: "40px", borderRadius: "50%", background: i % 2 ? "#F3DCD2" : GREEN, color: i % 2 ? GREEN : "#FFFFFF", display: "grid", placeItems: "center", fontWeight: 700, fontSize: "18px" }}>{i + 1}</span>
+              <span style={{ fontSize: "19px", fontWeight: 700, color: "#1F2B27" }}>{title}</span>
+            </div>
+          ))}
+        </div>
+      </section>
 
-<section aria-labelledby="pillars-h" style={{maxWidth: "1280px", margin: "0 auto", padding: "24px 24px 96px"}}>
-<div style={{display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: "20px", marginBottom: "36px"}}>
-<h2 id="pillars-h" style={{margin: "0", fontSize: "clamp(32px,3.8vw,48px)", lineHeight: "1.05", letterSpacing: "-.035em", fontWeight: "600", color: "#27332F", maxWidth: "640px", textWrap: "balance"}}>Three ways CareBridge helps you feel ready.</h2>
-<p style={{margin: "0", maxWidth: "380px", color: "#55635E", textWrap: "pretty"}}>From the first question you have to the last instruction you’re given — in language that makes sense to you.</p>
-</div>
-<div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: "20px"}}>
-{(pillars).map((p, __i) => (<React.Fragment key={__i}>
-<H as="button" onClick={p.onClick} style={{textAlign: "left", background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "28px", padding: "32px", cursor: "pointer", display: "flex", flexDirection: "column", gap: "14px", minHeight: "300px", boxShadow: "0 1px 2px rgba(37,77,67,.04)", transition: "transform .25s,box-shadow .25s"}} hover={{transform: "translateY(-3px)", boxShadow: "0 24px 50px -28px rgba(37,77,67,.35)"}}>
-<div style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}><span style={{width: "56px", height: "56px", borderRadius: "18px", background: p.tint, display: "grid", placeItems: "center", fontSize: "22px", fontWeight: "700", color: "#254D43"}}>{p.n}</span><span style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", color: "#55635E", letterSpacing: ".06em"}}>{p.tag}</span></div>
-<span style={{fontSize: "26px", fontWeight: "600", letterSpacing: "-.025em", color: "#254D43", marginTop: "auto"}}>{p.title}</span>
-<span style={{color: "#3D4A45", textWrap: "pretty"}}>{p.desc}</span>
-<span style={{display: "inline-flex", alignItems: "center", gap: "6px", fontWeight: "600", color: "#3F6E6A", fontSize: "15px"}}>{p.cta} →</span>
-</H>
-</React.Fragment>))}
-</div>
-</section>
+      <section aria-labelledby="goal-h" style={{ background: GREEN, color: "#FFFFFF" }}>
+        <div style={{ maxWidth: "820px", margin: "0 auto", padding: "56px 20px" }}>
+          <h2 id="goal-h" style={{ ...sectionH, color: "#FFFFFF" }}>{t.goalH}</h2>
+          {t.goal.map((p, i) => (
+            <p key={i} style={{ margin: "18px 0 0", fontSize: i ? "23px" : "20px", lineHeight: "1.55", fontWeight: i ? 600 : 400, color: i ? "#FFFFFF" : "#E4EDE3" }}>{p}</p>
+          ))}
+          <p style={{ margin: "22px 0 0", fontSize: "18px", color: "#E4EDE3", borderLeft: "4px solid #E9B8A6", paddingLeft: "14px" }}>{t.goalNote}</p>
+        </div>
+      </section>
 
-<section id="how" aria-labelledby="how-h" style={{padding: "0 24px 96px"}}>
-<div style={{maxWidth: "1280px", margin: "0 auto", background: "#254D43", color: "#FAF9F6", borderRadius: "40px", padding: "clamp(36px,5vw,72px)"}}>
-<div style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", letterSpacing: ".08em", textTransform: "uppercase", color: "#A8BFA8"}}>How CareBridge works</div>
-<h2 id="how-h" style={{margin: "14px 0 0", fontSize: "clamp(32px,3.8vw,48px)", lineHeight: "1.05", letterSpacing: "-.035em", fontWeight: "600", maxWidth: "680px", textWrap: "balance"}}>A calmer path from “I’m not sure” to “I’m ready.”</h2>
-<ol style={{listStyle: "none", padding: "0", margin: "48px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,220px),1fr))", gap: "28px"}}>
-{(journey).map((j, __i) => (<React.Fragment key={__i}>
-<li style={{display: "flex", flexDirection: "column", gap: "12px", borderTop: "1px solid rgba(168,191,168,.4)", paddingTop: "22px"}}>
-<span style={{width: "44px", height: "44px", borderRadius: "50%", background: j.bg, color: "#254D43", display: "grid", placeItems: "center", fontWeight: "700"}}>{j.n}</span>
-<span style={{fontSize: "21px", fontWeight: "600", letterSpacing: "-.015em"}}>{j.title}</span>
-<span style={{color: "#D7E2D6", fontSize: "16px", textWrap: "pretty"}}>{j.desc}</span>
-</li>
-</React.Fragment>))}
-</ol>
-</div>
-</section>
+      <section id="how" aria-labelledby="how-h" style={{ maxWidth: "1120px", margin: "0 auto", padding: "56px 20px 24px" }}>
+        <h2 id="how-h" style={sectionH}>{t.howH}</h2>
+        <ol style={{ listStyle: "none", padding: 0, margin: "24px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,240px),1fr))", gap: "16px" }}>
+          {t.steps.map(([title, desc], i) => (
+            <li key={i} style={{ background: "#FFFFFF", border: "2px solid #DDE4DB", borderRadius: "20px", padding: "22px", display: "flex", flexDirection: "column", gap: "10px" }}>
+              <span aria-hidden="true" style={{ width: "48px", height: "48px", borderRadius: "50%", background: GREEN, color: "#FFFFFF", display: "grid", placeItems: "center", fontWeight: 700, fontSize: "21px" }}>{i + 1}</span>
+              <span style={{ fontSize: "21px", fontWeight: 700, color: GREEN }}>{title}</span>
+              <span style={{ fontSize: "17px", color: "#2F3B37" }}>{desc}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-<section aria-labelledby="access-h" style={{maxWidth: "1280px", margin: "0 auto", padding: "0 24px 96px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))", gap: "48px", alignItems: "start"}}>
-<div>
-<div style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", letterSpacing: ".08em", textTransform: "uppercase", color: "#3F6E6A"}}>Accessible by design</div>
-<h2 id="access-h" style={{margin: "14px 0 0", fontSize: "clamp(32px,3.8vw,48px)", lineHeight: "1.05", letterSpacing: "-.035em", fontWeight: "600", textWrap: "balance"}}>Built for every kind of learner.</h2>
-<p style={{margin: "20px 0 0", color: "#3D4A45", maxWidth: "480px", textWrap: "pretty"}}>People understand health information differently — by reading level, language, how they learn best, and how much they’ve navigated healthcare before. CareBridge adapts to you, not the other way around.</p>
-<H as="button" onClick={openPrefs} style={{marginTop: "28px", background: "transparent", color: "#254D43", border: "1.5px solid #A8BFA8", borderRadius: "999px", padding: "13px 22px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>Try accessibility settings</H>
-</div>
-<div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,230px),1fr))", gap: "14px"}}>
-{(accessFeatures).map((f, __i) => (<React.Fragment key={__i}>
-<div style={{background: f.bg, borderRadius: "24px", padding: "24px", display: "flex", flexDirection: "column", gap: "8px", minHeight: "170px"}}>
-<span style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", letterSpacing: ".06em", color: "#254D43"}}>{f.tag}</span>
-<span style={{fontSize: "20px", fontWeight: "600", letterSpacing: "-.015em", color: "#254D43", marginTop: "auto"}}>{f.title}</span>
-<span style={{fontSize: "15px", color: "#3D4A45"}}>{f.desc}</span>
-</div>
-</React.Fragment>))}
-</div>
-</section>
+      <section aria-labelledby="ben-h" style={{ maxWidth: "1120px", margin: "0 auto", padding: "40px 20px 24px" }}>
+        <h2 id="ben-h" style={sectionH}>{t.benH}</h2>
+        <ul style={{ listStyle: "none", padding: 0, margin: "24px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,320px),1fr))", gap: "16px" }}>
+          {t.benefits.map(([title, desc], i) => (
+            <li key={i} style={{ background: i % 3 === 1 ? "#F7E7E0" : "#F1F5EF", borderRadius: "20px", padding: "22px", display: "flex", gap: "16px", alignItems: "flex-start" }}>
+              <span aria-hidden="true" style={{ flex: "none", width: "48px", height: "48px", borderRadius: "14px", background: "#FFFFFF", color: GREEN, display: "grid", placeItems: "center" }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[i]}></path></svg>
+              </span>
+              <span>
+                <span style={{ display: "block", fontSize: "20px", fontWeight: 700, color: GREEN }}>{title}</span>
+                <span style={{ display: "block", fontSize: "17px", color: "#2F3B37", marginTop: "4px" }}>{desc}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-<section style={{maxWidth: "1280px", margin: "0 auto", padding: "0 24px 104px"}}>
-<div style={{borderTop: "1px solid #DDE4DB", paddingTop: "56px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))", gap: "32px", alignItems: "end"}}>
-<p style={{margin: "0", fontSize: "clamp(24px,2.6vw,34px)", lineHeight: "1.25", letterSpacing: "-.02em", fontWeight: "500", color: "#254D43", textWrap: "pretty"}}>CareBridge does not replace healthcare professionals. It helps patients understand their health, prepare for conversations, and participate more confidently in their care.</p>
-<div style={{display: "flex", justifyContent: "flex-end"}}><H as="button" onClick={goDash} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "16px 26px", fontSize: "17px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#1B3B33"}}>Open the demo dashboard</H></div>
-</div>
-</section>
-</main>
-</>
+      <section style={{ maxWidth: "1120px", margin: "0 auto", padding: "40px 20px 72px" }}>
+        <div style={{ background: "#EAF2EB", borderRadius: "28px", padding: "36px 28px", display: "flex", flexWrap: "wrap", gap: "20px", alignItems: "center", justifyContent: "space-between" }}>
+          <div>
+            <h2 style={{ ...sectionH, fontSize: "30px" }}>{t.endH}</h2>
+            <p style={{ margin: "6px 0 0", fontSize: "19px", color: "#2F3B37" }}>{t.end}</p>
+          </div>
+          <H as="button" onClick={go} style={primary} hover={{ background: "#1B3B33" }}>{started ? t.home : t.start} →</H>
+        </div>
+        <p style={{ margin: "18px 0 0", fontSize: "16px", color: "#3D4A45" }}>{t.disclaimer}</p>
+      </section>
+    </main>
   );
 }

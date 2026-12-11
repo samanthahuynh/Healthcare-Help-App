@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { H } from "../ui/H.jsx";
 import { navigate, openTopic } from "../lib/router.js";
 import { resetAll, update, uid, useStore } from "../data/store.js";
+import { clearDocs } from "../lib/documents.js";
 import { ALL_GUIDES, categoryFor } from "../content/catalog.js";
 import { downloadVisitPdf } from "../lib/pdf.js";
 import { OPTION_ES } from "../lib/visit.js";
@@ -68,7 +69,7 @@ export default function Notebook({ ctx }) {
         delLabel: `${es ? "Quitar" : "Remove"} ${x.title}`,
         onDel: () => remove("questionLists", x.id),
       })),
-      empty: { title: es ? "Aún no hay listas guardadas." : "No saved question lists yet.", body: es ? "En el generador de preguntas, elija “Guardar lista en el cuaderno”." : "In the question builder, choose “Save list to Notebook”.", cta: es ? "Abrir el generador" : "Open the builder", action: () => navigate("/visit/3") },
+      empty: { title: es ? "Aún no hay listas guardadas." : "No saved question lists yet.", body: es ? "En el generador de preguntas, elija “Guardar lista en Mis notas”." : "In the question builder, choose “Save list to My notes”.", cta: es ? "Abrir el generador" : "Open the builder", action: () => navigate("/visit/3") },
     },
     sheets: {
       label: es ? "Hojas de cita" : "Visit sheets",
@@ -79,7 +80,7 @@ export default function Notebook({ ctx }) {
         openLabel: es ? "Descargar PDF" : "Download PDF",
         onOpen: async () => {
           try {
-            const name = await downloadVisitPdf({ appointment: x.snapshot.appointment, questions: x.snapshot.questions, history: s.history || [], lang, demo: Boolean(s.profile?.demo), optionLabel: (v) => (es && OPTION_ES[v]) || v });
+            const name = await downloadVisitPdf({ appointment: x.snapshot.appointment, questions: x.snapshot.questions, history: s.history || [], lang, name: s.profile?.displayName || "", optionLabel: (v) => (es && OPTION_ES[v]) || v });
             toast(es ? `PDF descargado: ${name}` : `PDF downloaded: ${name}`);
           } catch {
             toast(es ? "No se pudo crear el PDF." : "Couldn’t create the PDF.");
@@ -94,7 +95,7 @@ export default function Notebook({ ctx }) {
             const backup = !same && hasDraft ? [{ id: uid(), title: `${es ? "Borrador guardado" : "Saved draft"} · ${fmt(new Date().toISOString(), lang)}`, snapshot: { appointment: st.appointment, questions: st.questions }, createdAt: new Date().toISOString() }] : [];
             return { ...st, visitSheets: [...backup, ...st.visitSheets], appointment: { ...x.snapshot.appointment }, questions: x.snapshot.questions.map((q) => ({ ...q })) };
           });
-          toast(es ? "Hoja abierta. Su borrador anterior quedó guardado." : "Sheet opened. Your previous draft was kept in Notebook.");
+          toast(es ? "Hoja abierta. Su borrador anterior quedó guardado." : "Sheet opened. Your previous draft was kept in My notes.");
           navigate("/visit/4");
         },
         delLabel: `${es ? "Quitar" : "Remove"} ${x.title}`,
@@ -180,6 +181,7 @@ export default function Notebook({ ctx }) {
   const cancelDelete = () => setConfirmDel(false);
   const deleteAll = async () => {
     await resetAll();
+    await clearDocs();
     try {
       sessionStorage.clear();
     } catch {
@@ -187,17 +189,22 @@ export default function Notebook({ ctx }) {
     }
     setConfirmDel(false);
     toast(es ? "Se borró todo de este navegador" : "Everything was deleted from this browser");
+    navigate("/");
   };
 
   return (
 <>
-<main style={{maxWidth: "1180px", margin: "0 auto", padding: "44px 24px 110px", animation: "cbUp .35s ease"}}>
-<div style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", letterSpacing: ".08em", textTransform: "uppercase", color: "#3F6E6A"}}>{t.nb.eyebrow}</div>
-<h1 style={{margin: "10px 0 0", fontSize: "clamp(36px,4.6vw,60px)", lineHeight: "1.02", letterSpacing: "-.04em", fontWeight: "600", color: "#254D43"}}>{t.nb.title}</h1>
-<div role="note" style={{marginTop: "20px", display: "flex", gap: "12px", alignItems: "flex-start", background: "#EAF2EB", borderRadius: "18px", padding: "16px 18px", maxWidth: "860px", fontSize: "15px"}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#254D43" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flex: "none", marginTop: "1px"}}><rect width="18" height="11" x="3" y="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg><span>{es ? <>Almacenamiento de demostración: su cuaderno se guarda solo en este navegador y en este dispositivo. <strong>No</strong> es un expediente médico seguro; no escriba información de salud personal real.</> : <>Demo storage: your notebook is saved only in this browser on this device. It is <strong>not</strong> a secure medical record, so please don’t enter real personal health information.</>}</span></div>
-<div role="tablist" aria-label="Notebook sections" style={{display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "28px"}}>
+<main style={{maxWidth: "960px", margin: "0 auto", padding: "36px 20px 120px", animation: "cbUp .35s ease"}}>
+<h1 style={{margin: "0", fontSize: "clamp(32px,5vw,44px)", lineHeight: "1.15", letterSpacing: "-.02em", fontWeight: "700", color: "#254D43"}}>{t.nb.title}</h1>
+<div role="note" style={{marginTop: "20px", display: "flex", gap: "12px", alignItems: "flex-start", background: "#EAF2EB", borderRadius: "18px", padding: "16px 18px", maxWidth: "860px", fontSize: "15px"}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#254D43" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flex: "none", marginTop: "1px"}}><rect width="18" height="11" x="3" y="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg><span>{es ? <>Sus notas se guardan solo en este teléfono o computadora. <strong>No</strong> es un expediente médico seguro: cualquier persona que use este dispositivo podría verlas.</> : <>Your notes are saved only on this phone or computer. This is <strong>not</strong> a secure medical record: anyone who uses this device could see them.</>}</span></div>
+<H as="button" onClick={() => navigate("/documents")} style={{marginTop: "20px", width: "100%", maxWidth: "860px", minHeight: "84px", textAlign: "left", display: "flex", alignItems: "center", gap: "16px", background: "#254D43", color: "#FFFFFF", border: "none", borderRadius: "18px", padding: "16px 20px", cursor: "pointer"}} hover={{background: "#1B3B33"}}>
+<span aria-hidden="true" style={{flex: "none", width: "48px", height: "48px", borderRadius: "14px", background: "rgba(255,255,255,.16)", display: "grid", placeItems: "center"}}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>
+<span style={{flex: "1"}}><span style={{display: "block", fontSize: "21px", fontWeight: "700"}}>{es ? "Mis documentos" : "My documents"}</span><span style={{display: "block", fontSize: "17px", color: "#E4EDE3"}}>{es ? "Guarde papeles de alta, instrucciones y resultados." : "Keep discharge papers, instructions and results."}</span></span>
+<span aria-hidden="true" style={{fontSize: "28px"}}>›</span>
+</H>
+<div role="tablist" aria-label={es ? "Secciones" : "Sections"} style={{display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,230px),1fr))", gap: "8px", marginTop: "28px"}}>
 {(nbTabs).map((b, __i) => (<React.Fragment key={__i}>
-<button role="tab" aria-selected={b.on} onClick={b.onClick} style={{display: "flex", alignItems: "center", gap: "8px", borderRadius: "999px", padding: "10px 16px", fontSize: "15px", fontWeight: "600", cursor: "pointer", border: `1.5px solid ${b.bd}`, background: b.bg, color: b.fg}}>{b.label}<span style={{fontSize: "12.5px", minWidth: "22px", padding: "1px 7px", borderRadius: "999px", background: b.cBg}}>{b.count}</span></button>
+<button role="tab" aria-selected={b.on} onClick={b.onClick} style={{minHeight: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", borderRadius: "14px", padding: "10px 16px", fontSize: "17px", fontWeight: "700", cursor: "pointer", border: `2px solid ${b.on ? "#254D43" : "#B9C6B8"}`, background: b.bg, color: b.fg}}>{b.label}<span style={{fontSize: "12.5px", minWidth: "22px", padding: "1px 7px", borderRadius: "999px", background: b.cBg}}>{b.count}</span></button>
 </React.Fragment>))}
 </div>
 <div role="tabpanel" style={{marginTop: "22px"}}>
@@ -233,7 +240,7 @@ export default function Notebook({ ctx }) {
 </div>
 <section aria-labelledby="del-h" style={{marginTop: "56px", borderTop: "1px solid #E2E8E0", paddingTop: "28px", maxWidth: "760px"}}>
 <h2 id="del-h" style={{margin: "0", fontSize: "20px", fontWeight: "600"}}>{es ? "Borrar mi información guardada" : "Delete my stored information"}</h2>
-<p style={{margin: "6px 0 14px", color: "#55635E", fontSize: "15.5px"}}>{es ? "Borra de este navegador todas las guías, preguntas, detalles de citas, notas y preferencias guardadas. No se puede deshacer." : "Removes all saved guides, questions, visit details, notes and preferences from this browser. This can’t be undone."}</p>
+<p style={{margin: "6px 0 14px", color: "#55635E", fontSize: "15.5px"}}>{es ? "Borra de este navegador todas las guías, preguntas, detalles de citas, notas, documentos y preferencias guardadas. No se puede deshacer." : "Removes all saved guides, questions, visit details, notes, documents and preferences from this browser. This can’t be undone."}</p>
 {(notConfirming) && (<><H as="button" onClick={askDelete} style={{background: "none", border: "1.5px solid #C97F67", color: "#8A3A22", borderRadius: "999px", padding: "11px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#FBF3EF"}}>{es ? "Borrar todos los datos…" : "Delete all data…"}</H></>)}
 {(confirmDel) && (<><div role="alertdialog" aria-label="Confirm delete" style={{display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center", background: "#F7E7E0", borderRadius: "16px", padding: "14px 16px"}}><span style={{fontWeight: "600", color: "#5C2E20", marginRight: "auto"}}>{es ? "¿Borrar todo lo que guardó CareBridge?" : "Delete everything stored by CareBridge?"}</span><button onClick={cancelDelete} style={{background: "#FFFEFB", border: "none", borderRadius: "999px", padding: "10px 16px", fontWeight: "600", cursor: "pointer"}}>{es ? "Cancelar" : "Cancel"}</button><button onClick={deleteAll} style={{background: "#8A3A22", color: "#FFFEFB", border: "none", borderRadius: "999px", padding: "10px 16px", fontWeight: "600", cursor: "pointer"}}>{es ? "Sí, borrar" : "Yes, delete"}</button></div></>)}
 </section>

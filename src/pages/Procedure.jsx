@@ -149,7 +149,7 @@ export default function Procedure({ ctx }) {
   const procSaveLabel = procSaved ? (es ? "Guardado" : "Saved") : es ? "Guardar guía" : "Save guide";
   const toggleSaveProc = () => {
     update((s) => ({ ...s, savedProcedures: procSaved ? s.savedProcedures.filter((x) => x.id !== def.id) : [{ id: def.id, savedAt: new Date().toISOString() }, ...s.savedProcedures] }));
-    toast(procSaved ? (es ? "Quitado del cuaderno" : "Removed from Notebook") : es ? "Guardado en el cuaderno" : "Saved to Notebook");
+    toast(procSaved ? (es ? "Quitado de Mis notas" : "Removed from My notes") : es ? "Guardado en Mis notas" : "Saved to My notes");
   };
   const setProcDraft = (e) => setProcDraftV(e.target.value);
   const saveProcNote = () => {

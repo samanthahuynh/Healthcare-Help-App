@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { H } from "../ui/H.jsx";
 import { ErrorCard, Loading, OfflineNote } from "../ui/Status.jsx";
 import { lead } from "../ui/Blocks.jsx";
-import { openTopic } from "../lib/router.js";
+import { navigate, openTopic } from "../lib/router.js";
 import { update, useStore } from "../data/store.js";
 import { askAi, getAiStatus, searchTopics } from "../services/api.js";
 import { CATEGORIES, FEATURED_TOPICS, MEDLINEPLUS_SEARCH, TERM_SUGGESTIONS, categoryFor, tintFor } from "../content/catalog.js";
@@ -115,11 +115,9 @@ export default function Understand({ ctx }) {
     document.getElementById("lib-search")?.focus();
   };
 
-  const cats = CATEGORIES.map((c) => {
-    const on = cat === c.id;
-    return { label: c[lang] || c.en, on, onClick: () => setCat(c.id), bd: on ? "#254D43" : "#D5DED3", bg: on ? "#254D43" : "#FFFEFB", fg: on ? "#FAF9F6" : "#27332F" };
-  });
   const catDef = CATEGORIES.find((c) => c.id === cat);
+
+  const cats = CATEGORIES.map((c) => ({ label: c[lang] || c.en, on: cat === c.id, onClick: () => setCat(c.id) }));
 
   const isSaved = (url) => savedTopics.some((s) => s.url === url);
   const toggleSave = (item) => {
@@ -128,7 +126,7 @@ export default function Understand({ ctx }) {
       ...s,
       savedTopics: saved ? s.savedTopics.filter((x) => x.url !== item.url) : [{ url: item.url, title: item.title, groups: item.groups, lang: item.lang, savedAt: new Date().toISOString() }, ...s.savedTopics],
     }));
-    toast(saved ? (es ? "Quitado del cuaderno" : "Removed from Notebook") : es ? "Guardado en el cuaderno" : "Saved to Notebook");
+    toast(saved ? (es ? "Quitado de Mis notas" : "Removed from My notes") : es ? "Guardado en Mis notas" : "Saved to My notes");
   };
 
   const searching = search.trim().length >= 2;
@@ -155,7 +153,7 @@ export default function Understand({ ctx }) {
       onOpen: () => openTopic(it.url, it.title),
       onSave: () => toggleSave(it),
       saved,
-      saveLabel: saved ? (es ? `Quitar ${it.title} del cuaderno` : `Remove ${it.title} from Notebook`) : es ? `Guardar ${it.title}` : `Save ${it.title}`,
+      saveLabel: saved ? (es ? `Quitar ${it.title} de Mis notas` : `Remove ${it.title} from My notes`) : es ? `Guardar ${it.title}` : `Save ${it.title}`,
       saveFill: saved ? "currentColor" : "none",
     };
   });
@@ -165,7 +163,7 @@ export default function Understand({ ctx }) {
   const hasResults = !loading && !failed && library.length > 0;
   const noResults = searching && state.status === "done" && library.length === 0;
   const resultLabel = !searching
-    ? es ? "Temas destacados. Busque para ver más de 1,000 temas de MedlinePlus." : "Featured topics. Search to see 1,000+ MedlinePlus topics."
+    ? es ? "Temas comunes:" : "Common topics:"
     : loading
       ? es ? "Buscando en MedlinePlus…" : "Searching MedlinePlus…"
       : failed
@@ -194,59 +192,58 @@ export default function Understand({ ctx }) {
 
   return (
 <>
-<main style={{maxWidth: "1280px", margin: "0 auto", padding: "44px 24px 110px", animation: "cbUp .35s ease"}}>
-<div style={{fontFamily: "'DM Mono',monospace", fontSize: "12px", letterSpacing: ".08em", textTransform: "uppercase", color: "#3F6E6A"}}>{t.und.eyebrow}</div>
-<h1 style={{margin: "10px 0 0", fontSize: "clamp(36px,4.6vw,60px)", lineHeight: "1.02", letterSpacing: "-.04em", fontWeight: "600", color: "#254D43", maxWidth: "820px", textWrap: "balance"}}>{t.und.title}</h1>
-<div style={{marginTop: "30px", position: "relative", maxWidth: "720px"}}>
-<label htmlFor="lib-search" style={{position: "absolute", left: "-9999px"}}>{t.und.search}</label>
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3F6E6A" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{position: "absolute", left: "20px", top: "50%", transform: "translateY(-50%)"}}><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-<H as="input" id="lib-search" type="search" value={search} onChange={setSearch} placeholder={t.und.search} style={{width: "100%", padding: "19px 22px 19px 56px", borderRadius: "999px", border: "1.5px solid #D5DED3", background: "#FFFEFB", fontSize: "18px", outline: "none", boxShadow: "0 10px 30px -22px rgba(37,77,67,.4)"}} focusStyle={{borderColor: "#254D43"}} />
+<main style={{maxWidth: "1120px", margin: "0 auto", padding: "36px 20px 120px", animation: "cbUp .35s ease"}}>
+<h1 style={{margin: "0", fontSize: "clamp(32px,5vw,44px)", lineHeight: "1.15", letterSpacing: "-.02em", fontWeight: "700", color: "#254D43"}}>{t.und.title}</h1>
+<p style={{margin: "10px 0 0", fontSize: "20px", color: "#2F3B37"}}>{es ? "Escriba el nombre de un problema de salud o elija uno de la lista." : "Type the name of a health problem, or pick one from the list."}</p>
+<label htmlFor="lib-search" style={{display: "block", marginTop: "24px", fontSize: "19px", fontWeight: "700"}}>{t.und.search}</label>
+<div style={{marginTop: "8px", position: "relative", maxWidth: "760px"}}>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#254D43" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" style={{position: "absolute", left: "18px", top: "50%", transform: "translateY(-50%)"}}><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<H as="input" id="lib-search" type="search" value={search} onChange={setSearch} placeholder={es ? "Por ejemplo: túnel carpiano" : "For example: carpal tunnel"} style={{width: "100%", minHeight: "64px", padding: "14px 18px 14px 54px", borderRadius: "14px", border: "2px solid #7F8F88", background: "#FFFFFF", fontSize: "20px"}} focusStyle={{border: "2px solid #254D43"}} />
 </div>
-<div role="group" aria-label="Filter by category" style={{display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "20px"}}>
-{(cats).map((c, __i) => (<React.Fragment key={__i}>
-<button aria-pressed={c.on} onClick={c.onClick} style={{borderRadius: "999px", padding: "10px 16px", fontSize: "15px", fontWeight: "500", cursor: "pointer", border: `1.5px solid ${c.bd}`, background: c.bg, color: c.fg, transition: "background .2s"}}>{c.label}</button>
-</React.Fragment>))}
+<div role="group" aria-label={es ? "Filtrar por tema" : "Filter by body area"} style={{display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "18px"}}>
+{cats.map((c, __i) => <button key={__i} aria-pressed={c.on} onClick={c.onClick} style={{minHeight: "48px", borderRadius: "12px", padding: "8px 16px", fontSize: "17px", fontWeight: "600", cursor: "pointer", border: `2px solid ${c.on ? "#254D43" : "#B9C6B8"}`, background: c.on ? "#254D43" : "#FFFFFF", color: c.on ? "#FFFFFF" : "#1F2B27"}}>{c.label}</button>)}
 </div>
-<p aria-live="polite" style={{margin: "22px 0 0", color: "#55635E", fontSize: "15px"}}>{resultLabel}</p>
-{loading && <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,290px),1fr))", gap: "18px", marginTop: "14px"}}><Loading /><Loading /><Loading /></div>}
+<p aria-live="polite" style={{margin: "22px 0 0", color: "#2F3B37", fontSize: "17px", fontWeight: "600"}}>{resultLabel}</p>
+{loading && <div style={{display: "flex", flexDirection: "column", gap: "12px", marginTop: "12px"}}><Loading height="90px" lines={2} /><Loading height="90px" lines={2} /></div>}
 {failed && <div style={{marginTop: "14px"}}><ErrorCard message={state.message} onRetry={() => runSearch(search)} fallbackHref={MEDLINEPLUS_SEARCH(search, lang)} /></div>}
 {(hasResults && searching && state.offline) && <OfflineNote retrievedAt={state.retrievedAt} lang={lang} style={{marginTop: "14px"}} />}
 {(hasResults) && (<>
-<div style={{display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,290px),1fr))", gap: "18px", marginTop: "14px"}}>
-{(library).map((c, __i) => (<React.Fragment key={__i}>
-<H as="article" style={{background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "26px", overflow: "hidden", display: "flex", flexDirection: "column", transition: "transform .25s,box-shadow .25s"}} hover={{transform: "translateY(-3px)", boxShadow: "0 22px 44px -26px rgba(37,77,67,.4)"}}>
-<div style={{height: "116px", background: c.tint, position: "relative", overflow: "hidden"}}><span style={{position: "absolute", width: "150px", height: "150px", borderRadius: "50%", background: "rgba(255,254,251,.35)", right: "-30px", top: "-40px"}}></span><span style={{position: "absolute", width: "70px", height: "70px", borderRadius: "50%", background: "rgba(37,77,67,.08)", left: "24px", bottom: "-20px"}}></span><span style={{position: "absolute", left: "20px", top: "18px", fontFamily: "'DM Mono',monospace", fontSize: "11.5px", letterSpacing: ".06em", color: "#254D43", background: "rgba(255,254,251,.7)", padding: "4px 9px", borderRadius: "999px"}}>{c.cat}</span></div>
-<div style={{padding: "22px 22px 20px", display: "flex", flexDirection: "column", gap: "8px", flex: "1"}}>
-<h2 style={{margin: "0", fontSize: "21px", fontWeight: "600", letterSpacing: "-.02em", color: "#254D43"}}>{c.name}</h2>
-<p style={{margin: "0", color: "#3D4A45", fontSize: "15.5px", textWrap: "pretty"}}>{c.sub}</p>
-<div style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginTop: "auto", paddingTop: "12px"}}>
-<H as="button" onClick={c.onOpen} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "10px 18px", fontWeight: "600", fontSize: "15px", cursor: "pointer"}} hover={{background: "#1B3B33"}}>{es ? "Leer guía" : "Read guide"}</H>
-<H as="button" onClick={c.onSave} aria-pressed={c.saved} aria-label={c.saveLabel} title={c.saveLabel} style={{width: "44px", height: "44px", borderRadius: "50%", border: "1.5px solid #D5DED3", background: "#FFFEFB", cursor: "pointer", display: "grid", placeItems: "center", color: "#254D43"}} hover={{background: "#EAF2EB"}}><svg width="18" height="18" viewBox="0 0 24 24" fill={c.saveFill} stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg></H>
+<ul style={{listStyle: "none", padding: "0", margin: "12px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,300px),1fr))", gap: "16px"}}>
+{(library).map((c, __i) => (<li key={__i} style={{display: "flex"}}>
+<article style={{width: "100%", background: "#FFFFFF", border: "2px solid #DDE4DB", borderRadius: "20px", overflow: "hidden", display: "flex", flexDirection: "column"}}>
+<div style={{background: c.tint, padding: "12px 18px", fontSize: "16px", fontWeight: "700", color: "#254D43"}}>{c.cat}</div>
+<div style={{padding: "16px 18px 18px", display: "flex", flexDirection: "column", gap: "8px", flex: "1"}}>
+<h2 style={{margin: "0", fontSize: "22px", fontWeight: "700", color: "#254D43", lineHeight: "1.25"}}>{c.name}</h2>
+{searching && c.sub && <p style={{margin: "0", fontSize: "16px", color: "#3D4A45"}}>{c.sub}</p>}
+<div style={{display: "flex", gap: "8px", marginTop: "auto", paddingTop: "8px"}}>
+<H as="button" onClick={c.onOpen} style={{flex: "1", minHeight: "52px", background: "#254D43", color: "#FFFFFF", border: "none", borderRadius: "14px", padding: "10px 16px", fontWeight: "700", fontSize: "17px", cursor: "pointer"}} hover={{background: "#1B3B33"}}>{es ? "Leer" : "Read"}<span style={{position: "absolute", left: "-9999px"}}> {c.name}</span></H>
+<H as="button" onClick={c.onSave} aria-pressed={c.saved} aria-label={c.saveLabel} title={c.saveLabel} style={{minHeight: "52px", display: "flex", alignItems: "center", gap: "6px", borderRadius: "14px", border: "2px solid #254D43", background: "#FFFFFF", cursor: "pointer", color: "#254D43", padding: "8px 14px", fontSize: "16px", fontWeight: "700"}} hover={{background: "#EAF2EB"}}><svg width="20" height="20" viewBox="0 0 24 24" fill={c.saveFill} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg>{c.saved ? (es ? "Guardado" : "Saved") : (es ? "Guardar" : "Save")}</H>
 </div>
 </div>
-</H>
-</React.Fragment>))}
-</div>
-{searching && <p style={{margin: "14px 0 0"}}><span style={{fontSize: "13.5px", color: "#55635E"}}>{es ? "Resultados de MedlinePlus en español, Biblioteca Nacional de Medicina de EE. UU." : "Results from MedlinePlus, U.S. National Library of Medicine."}</span></p>}
+</article>
+</li>))}
+</ul>
+<p style={{margin: "14px 0 0", fontSize: "16px", color: "#3D4A45"}}>{es ? "Toda la información viene de MedlinePlus en español, de la Biblioteca Nacional de Medicina de EE. UU." : "All information comes from MedlinePlus, from the U.S. National Library of Medicine."}</p>
 </>)}
 {(noResults) && (<>
-<div style={{marginTop: "14px", background: "#F4F7F2", borderRadius: "24px", padding: "40px", textAlign: "center"}}>
-<p style={{margin: "0", fontSize: "19px", fontWeight: "600", color: "#254D43"}}>{es ? `No hay temas para “${search}”.` : `No topics match “${search}”.`}</p>
-<p style={{margin: "6px 0 18px", color: "#55635E"}}>{es ? "Pruebe otra palabra, revise la ortografía o elija otra categoría." : "Try a different word, check the spelling, or choose another category."}</p>
-<button onClick={clearSearch} style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "999px", padding: "12px 20px", fontWeight: "600", cursor: "pointer"}}>Clear search</button>
+<div style={{marginTop: "14px", background: "#F1F5EF", borderRadius: "16px", padding: "28px", textAlign: "center"}}>
+<p style={{margin: "0", fontSize: "20px", fontWeight: "700", color: "#254D43"}}>{es ? `No encontramos “${search}”.` : `We couldn’t find “${search}”.`}</p>
+<p style={{margin: "6px 0 18px", color: "#2F3B37"}}>{es ? "Pruebe otra palabra o revise la ortografía." : "Try a different word or check the spelling."}</p>
+<button onClick={clearSearch} style={{minHeight: "52px", background: "#254D43", color: "#FFFFFF", border: "none", borderRadius: "14px", padding: "12px 22px", fontWeight: "700", cursor: "pointer"}}>{es ? "Borrar la búsqueda" : "Clear search"}</button>
 </div>
 </>)}
-<section id="terms" aria-labelledby="terms-h" style={{marginTop: "64px"}}>
-<h2 id="terms-h" style={{margin: "0", fontSize: "30px", letterSpacing: "-.03em", fontWeight: "600"}}>{es ? "Términos médicos, en palabras sencillas" : "Medical terms, in plain words"}</h2>
-<p style={{margin: "8px 0 0", color: "#55635E", maxWidth: "720px"}}>{es ? "Busque una palabra que escuchó en una cita. CareBridge muestra el tema más cercano de MedlinePlus; nunca escribe sus propias definiciones." : "Look up a word you heard at an appointment. CareBridge shows the closest MedlinePlus topic and never writes its own definitions."}</p>
+<H as="button" onClick={() => navigate("/next")} style={{marginTop: "28px", width: "100%", maxWidth: "760px", minHeight: "60px", textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "center", background: "#F1F5EF", border: "none", borderRadius: "14px", padding: "12px 18px", fontSize: "18px", fontWeight: "700", color: "#254D43", cursor: "pointer"}} hover={{background: "#E2ECE1"}}>{es ? "Guías de cirugía y recuperación" : "Surgery and recovery guides"}<span aria-hidden="true">›</span></H>
+<section id="terms" aria-labelledby="terms-h" style={{marginTop: "48px", maxWidth: "760px"}}>
+<h2 id="terms-h" style={{margin: "0", fontSize: "28px", fontWeight: "700", color: "#254D43"}}>{es ? "Términos médicos, en palabras sencillas" : "Medical terms, in plain words"}</h2>
+<p style={{margin: "8px 0 0", color: "#2F3B37"}}>{es ? "¿Escuchó una palabra que no entendió? Búsquela aquí. La respuesta viene de MedlinePlus." : "Heard a word you didn’t understand? Look it up here. The answer comes from MedlinePlus."}</p>
 <form onSubmit={(e) => { e.preventDefault(); lookupTerm(); }} style={{display: "flex", gap: "8px", marginTop: "18px", maxWidth: "560px"}}>
 <label htmlFor="term-q" style={{position: "absolute", left: "-9999px"}}>{es ? "Palabra médica" : "Medical word"}</label>
-<input id="term-q" type="text" value={termQ} onChange={(e) => setTermQ(e.target.value)} maxLength={60} placeholder={es ? "p. ej. biopsia" : "e.g. biopsy"} aria-describedby="term-err" style={{flex: "1", minWidth: "0", padding: "13px 14px", borderRadius: "12px", border: "1.5px solid #D5DED3", background: "#FAFBF8"}} />
-<button type="submit" style={{background: "#254D43", color: "#FAF9F6", border: "none", borderRadius: "12px", padding: "0 18px", fontWeight: "600", cursor: "pointer"}}>{es ? "Buscar" : "Look up"}</button>
+<input id="term-q" type="text" value={termQ} onChange={(e) => setTermQ(e.target.value)} maxLength={60} placeholder={es ? "p. ej. biopsia" : "e.g. biopsy"} aria-describedby="term-err" style={{flex: "1", minWidth: "0", minHeight: "60px", padding: "12px 16px", borderRadius: "14px", border: "2px solid #7F8F88", background: "#FFFFFF", fontSize: "19px"}} />
+<button type="submit" style={{minHeight: "60px", background: "#254D43", color: "#FFFFFF", border: "none", borderRadius: "14px", padding: "0 22px", fontWeight: "700", fontSize: "18px", cursor: "pointer"}}>{es ? "Buscar" : "Look up"}</button>
 </form>
 {termErr && <span id="term-err" role="alert" style={{display: "block", marginTop: "6px", color: "#8A3A22", fontSize: "14.5px"}}>{termErr}</span>}
 <div style={{display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px"}}>
-{TERM_SUGGESTIONS[lang].map((w) => <H as="button" key={w} onClick={() => lookupTerm(w)} style={{background: "#FFFEFB", border: "1.5px solid #DDE4DB", borderRadius: "999px", padding: "8px 14px", fontWeight: "500", fontSize: "14.5px", cursor: "pointer"}} hover={{background: "#EAF2EB", borderColor: "#A8BFA8"}}>{w}</H>)}
+{TERM_SUGGESTIONS[lang].map((w) => <H as="button" key={w} onClick={() => lookupTerm(w)} style={{minHeight: "48px", background: "#FFFFFF", border: "2px solid #B9C6B8", borderRadius: "12px", padding: "8px 16px", fontWeight: "600", fontSize: "17px", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{w}</H>)}
 </div>
 <dl aria-live="polite" style={{display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,300px),1fr))", gap: "12px", margin: "20px 0 0"}}>
 {terms.map((g, __i) => (<React.Fragment key={__i}>

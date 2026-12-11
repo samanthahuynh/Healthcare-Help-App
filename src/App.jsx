@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { H } from "./ui/H.jsx";
-import { update, useStore } from "./data/store.js";
+import { setName, update, useStore } from "./data/store.js";
 import { activeProvider } from "./i18n/translation.js";
 import { INFO } from "./content/info.js";
 import { navigate, useRoute } from "./lib/router.js";
-import Landing from "./pages/Landing.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Understand from "./pages/Understand.jsx";
 import Topic from "./pages/Topic.jsx";
@@ -13,13 +12,17 @@ import Procedures from "./pages/Procedures.jsx";
 import Procedure from "./pages/Procedure.jsx";
 import ReleaseGuide from "./pages/ReleaseGuide.jsx";
 import Clinic from "./pages/Clinic.jsx";
-import Welcome from "./pages/Welcome.jsx";
+import Start from "./pages/Start.jsx";
+import Landing from "./pages/Landing.jsx";
 import Notebook from "./pages/Notebook.jsx";
+import Documents from "./pages/Documents.jsx";
 import History from "./pages/History.jsx";
 import Login, { Avatar } from "./pages/Login.jsx";
 import { useAuth } from "./lib/auth.js";
 
-const SIZES = { sm: 1, md: 1.12, lg: 1.25 };
+// Text size multipliers. Even the smallest choice is larger than a typical site,
+// because many CareBridge users are older adults.
+const SIZES = { sm: 1.1, md: 1.22, lg: 1.36 };
 
 function useWide() {
   const query = "(min-width: 900px)";
@@ -108,27 +111,28 @@ export default function App() {
 
   const goHome = () => navigate("/");
   const rmAttr = String(prefs.reduceMotion);
-  const zoom = SIZES[prefs.textSize] || 1;
+  // Phones have little width to spare, so the same choice scales a bit less there.
+  const zoom = narrow ? 1 + ((SIZES[prefs.textSize] || 1.22) - 1) * 0.6 : SIZES[prefs.textSize] || 1.22;
   const filt = prefs.highContrast ? "contrast(1.18) saturate(1.05)" : "none";
   const toastBottom = narrow ? "96px" : "28px";
-  const footPad = narrow ? "120px" : "44px";
+  const footPad = narrow ? "120px" : "40px";
 
   const NAV = [
-    { id: "home", path: "/home", label: t.nav.home, match: ["home"] },
-    { id: "understand", path: "/understand", label: t.nav.understand, match: ["understand", "topic"] },
-    { id: "visit", path: "/visit/1", label: t.nav.visit, match: ["visit"] },
-    { id: "next", path: "/next", label: t.nav.next, match: ["next", "procedure"] },
-    { id: "notebook", path: "/notebook", label: t.nav.notebook, match: ["notebook", "history"] },
+    { id: "home", path: "/home", label: t.nav.home, match: ["home", "landing"], icon: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
+    { id: "understand", path: "/understand", label: t.nav.understand, match: ["understand", "topic", "next", "procedure"], icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" },
+    { id: "visit", path: "/visit/1", label: t.nav.visit, match: ["visit"], icon: "M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4" },
+    { id: "notebook", path: "/notebook", label: t.nav.notebook, match: ["notebook", "history", "documents"], icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" },
   ];
   const nav = NAV.map((n) => {
     const on = n.match.includes(route.name);
     return {
       label: n.label,
+      icon: n.icon,
       cur: on ? "page" : undefined,
       onClick: () => navigate(n.path),
       bg: on ? "#EAF2EB" : "transparent",
-      fg: on ? "#254D43" : "#3D4A45",
-      fw: on ? "700" : "500",
+      fg: on ? "#254D43" : "#2F3B37",
+      fw: on ? "700" : "600",
       bar: on ? "#254D43" : "transparent",
     };
   });
@@ -150,41 +154,42 @@ export default function App() {
   });
 
   const sizeOpts = [
-    { id: "sm", label: "Default", fs: "16px" },
-    { id: "md", label: "Larger", fs: "20px" },
-    { id: "lg", label: "Largest", fs: "24px" },
+    { id: "sm", label: lang === "es" ? "Grande" : "Large", fs: "18px" },
+    { id: "md", label: lang === "es" ? "Más grande" : "Larger", fs: "22px" },
+    { id: "lg", label: lang === "es" ? "La más grande" : "Largest", fs: "26px" },
   ].map((o) => {
     const on = prefs.textSize === o.id;
     return { ...o, on, onClick: () => setPref("textSize", o.id), bd: on ? "#254D43" : "#D5DED3", bg: on ? "#EAF2EB" : "#FFFEFB" };
   });
 
   const toggles = [
-    { key: "reduceMotion", label: "Reduce motion", desc: "Turn off animations and transitions." },
-    { key: "highContrast", label: "Higher contrast", desc: "Make text and colors stand out more." },
+    { key: "highContrast", label: lang === "es" ? "Más contraste" : "Higher contrast", desc: lang === "es" ? "Hace que el texto y los colores resalten más." : "Make text and colors stand out more." },
+    { key: "reduceMotion", label: lang === "es" ? "Menos movimiento" : "Reduce motion", desc: lang === "es" ? "Quita las animaciones." : "Turn off animations." },
   ].map((g) => {
     const on = Boolean(prefs[g.key]);
     return { ...g, on, onClick: () => setPref(g.key, !on), track: on ? "#254D43" : "#C9D3C7", knob: on ? "26px" : "4px" };
   });
 
-  const levelOpts = [
-    { id: "simple", label: "Simple", desc: "Key points in everyday words" },
-    { id: "visual", label: "Visual", desc: "Pictures and step-by-step cards" },
-    { id: "detailed", label: "Detailed", desc: "The full source summary" },
-  ].map((o) => {
-    const on = prefs.level === o.id;
-    return { ...o, on, onClick: () => setPref("level", o.id), bd: on ? "#254D43" : "#D5DED3", bg: on ? "#EAF2EB" : "#FFFEFB" };
-  });
 
   const footLinks = [
-    { key: "about", en: "About", es: "Acerca de" },
+    { key: "about", en: "About CareBridge", es: "Acerca de CareBridge", go: "/about" },
     { key: "privacy", en: "Privacy", es: "Privacidad" },
     { key: "sources", en: "Sources", es: "Fuentes" },
     { key: "disclaimer", en: "Not medical advice", es: "No es consejo médico" },
-  ].map((f) => ({ label: f[lang] || f.en, onClick: () => openInfo(f.key) })).concat([{ label: lang === "es" ? "Para clínicas (demo)" : "For clinics (demo)", onClick: () => navigate("/clinic") }]);
+  ].map((f) => ({ label: f[lang] || f.en, onClick: () => (f.go ? navigate(f.go) : openInfo(f.key)) }));
 
   const ctx = { lang, t, prefs, wide, narrow, toast: showToast, openInfo, openPrefs, setPref, route, account: signedIn ? account : null };
 
+  // First visit (setup not finished): the home, landing and clinic-invite links open the
+  // short "Get started" steps. Links to a specific topic or guide still open directly.
+  // A first visit to the home page shows "Our goal" first; a clinic invite link
+  // (#/welcome) goes straight to the setup steps.
+  const isSetUp = Boolean(prefs.started && profile);
+  const needsStart = route.name === "start" || (!isSetUp && route.name === "welcome");
+  const showLanding = route.name === "about" || (!isSetUp && ["landing", "home"].includes(route.name));
   const page = (() => {
+    if (needsStart) return <Start ctx={ctx} />;
+    if (showLanding) return <Landing ctx={ctx} started={isSetUp} />;
     switch (route.name) {
       case "home":
         return <Dashboard ctx={ctx} />;
@@ -200,54 +205,59 @@ export default function App() {
         return route.param === "carpaltunnelrelease" ? <ReleaseGuide ctx={ctx} /> : <Procedure ctx={ctx} key={route.param} />;
       case "notebook":
         return <Notebook ctx={ctx} />;
+      case "documents":
+        return <Documents ctx={ctx} />;
       case "history":
         return <History ctx={ctx} />;
       case "clinic":
         return <Clinic ctx={ctx} />;
-      case "welcome":
-        return <Welcome ctx={ctx} />;
       case "login":
         return <Login ctx={ctx} />;
       default:
-        return <Landing ctx={ctx} />;
+        return <Dashboard ctx={ctx} />;
     }
   })();
 
-  const showDisclaimer = !prefs.disclaimerSeen;
-  const profileName = profile?.displayName || (lang === "es" ? "Invitado" : "Guest");
-  const profileInitials = profile?.initials || "·";
-  const goAccount = () => (route.name === "login" ? null : navigate("/login", signedIn ? undefined : { next: `#${route.path || "/home"}` }));
+  const showDisclaimer = !prefs.disclaimerSeen && !needsStart && !showLanding;
+  const goAccount = () => {
+    setPrefsOpen(false);
+    navigate("/login", signedIn || !isSetUp ? undefined : { next: `#${route.path || "/home"}` });
+  };
+  const [nameDraft, setNameDraft] = useState(profile?.displayName || "");
+  useEffect(() => setNameDraft(profile?.displayName || ""), [profile?.displayName]);
+  const saveNameDraft = () => {
+    if (!nameDraft.trim()) return;
+    setName(nameDraft);
+    showToast(lang === "es" ? "Nombre guardado" : "Name saved");
+  };
+  const showNav = !needsStart && !(showLanding && !isSetUp);
 
   return (
 <div data-root="" data-rm={rmAttr} style={{minHeight: "100vh", background: "#FAF9F6", color: "#27332F", fontFamily: "'DM Sans',system-ui,sans-serif", fontSize: "17px", lineHeight: "1.55", zoom: zoom}}>
 <H as="a" href="#main" data-noprint="" style={{position: "absolute", left: "-9999px", top: "8px", background: "#254D43", color: "#FAF9F6", padding: "10px 16px", borderRadius: "10px", zIndex: "100"}} focusStyle={{left: "12px"}}>Skip to main content</H>
 
-<header data-noprint="" style={{position: "sticky", top: "0", zIndex: "40", background: "rgba(250,249,246,.9)", backdropFilter: "blur(14px)", borderBottom: "1px solid #E4E9E2", filter: filt}}>
-<div style={{maxWidth: "1280px", margin: "0 auto", padding: wide ? "12px 24px" : "10px 14px", display: "flex", alignItems: "center", gap: wide ? "16px" : "8px"}}>
-<button onClick={goHome} aria-label="CareBridge home" style={{display: "flex", alignItems: "center", gap: "10px", background: "none", border: "none", cursor: "pointer", padding: "4px", color: "#254D43"}}>
-<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#254D43"></rect><path d="M7.5 21.5 Q16 8 24.5 21.5" stroke="#A8BFA8" strokeWidth="2.6" fill="none" strokeLinecap="round"></path><circle cx="7.5" cy="21.5" r="2.8" fill="#E9B8A6"></circle><circle cx="24.5" cy="21.5" r="2.8" fill="#FAF9F6"></circle></svg>
-<span className="cb-wordmark" style={{fontSize: "21px", fontWeight: "700", letterSpacing: "-.03em"}}>Care<span style={{fontWeight: "500", color: "#3F6E6A"}}>Bridge</span></span>
+<header data-noprint="" style={{position: "sticky", top: "0", zIndex: "40", background: "#FAF9F6", borderBottom: "2px solid #DDE4DB", filter: filt}}>
+<div style={{maxWidth: "1180px", margin: "0 auto", padding: wide ? "12px 24px" : "10px 14px", display: "flex", alignItems: "center", gap: wide ? "16px" : "8px"}}>
+<button onClick={goHome} aria-label={lang === "es" ? "CareBridge, inicio" : "CareBridge home"} style={{display: "flex", alignItems: "center", gap: "10px", background: "none", border: "none", cursor: "pointer", padding: "4px", color: "#254D43"}}>
+<svg width="38" height="38" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#254D43"></rect><path d="M7.5 21.5 Q16 8 24.5 21.5" stroke="#A8BFA8" strokeWidth="2.6" fill="none" strokeLinecap="round"></path><circle cx="7.5" cy="21.5" r="2.8" fill="#E9B8A6"></circle><circle cx="24.5" cy="21.5" r="2.8" fill="#FAF9F6"></circle></svg>
+<span className="cb-wordmark" style={{fontSize: "23px", fontWeight: "700", letterSpacing: "-.02em"}}>Care<span style={{fontWeight: "500", color: "#3F6E6A"}}>Bridge</span></span>
 </button>
-{(wide) && (<>
-<nav aria-label="Primary" style={{display: "flex", gap: "2px", marginLeft: "12px"}}>
+{(wide && showNav) && (<>
+<nav aria-label={lang === "es" ? "Principal" : "Main"} style={{display: "flex", gap: "4px", marginLeft: "16px"}}>
 {(nav).map((n, __i) => (<React.Fragment key={__i}>
-<H as="button" aria-current={n.cur} onClick={n.onClick} style={{padding: "9px 15px", borderRadius: "999px", border: "none", background: n.bg, color: n.fg, fontWeight: n.fw, fontSize: "15px", cursor: "pointer", transition: "background .2s"}} hover={{background: "#EAF2EB"}}>{n.label}</H>
+<H as="button" aria-current={n.cur} onClick={n.onClick} style={{minHeight: "48px", padding: "10px 18px", borderRadius: "12px", border: "none", borderBottom: `4px solid ${n.bar}`, background: n.bg, color: n.fg, fontWeight: n.fw, fontSize: "17px", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{n.label}</H>
 </React.Fragment>))}
 </nav>
 </>)}
-<div style={{marginLeft: "auto", display: "flex", alignItems: "center", gap: wide ? "8px" : "6px", flexShrink: 0}}>
-<div role="group" aria-label="Language" style={{display: "flex", background: "#EEF2EC", borderRadius: "999px", padding: "3px"}}>
-{(langOpts).map((l, __i) => (<React.Fragment key={__i}>
-<button aria-pressed={l.on} onClick={l.onClick} style={{border: "none", borderRadius: "999px", padding: "6px 11px", fontSize: "13px", fontWeight: "600", cursor: "pointer", background: l.bg, color: l.fg}}>{l.label}</button>
-</React.Fragment>))}
-</div>
-<H as="button" onClick={openPrefs} aria-haspopup="dialog" style={{display: "flex", alignItems: "center", gap: "7px", border: "1.5px solid #D5DED3", background: "#FFFEFB", borderRadius: "999px", padding: "7px 13px", fontSize: "14px", fontWeight: "600", cursor: "pointer", color: "#254D43"}} hover={{background: "#EAF2EB"}}>
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="1.8"></circle><path d="M5 8.5l7 1.5 7-1.5"></path><path d="M12 10v5"></path><path d="M9 21l3-6 3 6"></path></svg>
-{(wide) && (<><span>{t.a11y}</span></>)}
+<div style={{marginLeft: "auto", display: "flex", alignItems: "center", gap: wide ? "10px" : "6px", flexShrink: 0}}>
+{(!needsStart && route.name !== "login") && (
+<H as="button" onClick={goAccount} aria-label={signedIn ? `${account.name}: ${lang === "es" ? "mi cuenta" : "my account"}` : undefined} style={{minHeight: "48px", display: "flex", alignItems: "center", gap: "8px", border: "2px solid #254D43", background: signedIn ? "#EAF2EB" : "#254D43", color: signedIn ? "#254D43" : "#FFFFFF", borderRadius: "12px", padding: signedIn ? "4px 14px 4px 4px" : "8px 16px", fontSize: "17px", fontWeight: "700", cursor: "pointer"}} hover={{background: signedIn ? "#DDE9DE" : "#1B3B33"}}>
+{signedIn ? <><Avatar profile={account} size={36} />{wide && <span style={{maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}}>{account.firstName}</span>}</> : <span>{lang === "es" ? "Iniciar sesión" : "Sign in"}</span>}
 </H>
-<H as="button" onClick={goAccount} aria-label={signedIn ? `${account.name}: ${lang === "es" ? "cuenta" : "account"}` : lang === "es" ? "Iniciar sesión" : "Sign in"} title={signedIn ? account.email : undefined} style={{display: "flex", alignItems: "center", gap: "8px", padding: wide ? "4px 12px 4px 4px" : "4px", borderRadius: "999px", background: "#EAF2EB", border: "none", cursor: "pointer", color: "#27332F"}} hover={{background: "#DDE9DE"}}>
-{signedIn ? <Avatar profile={account} size={30} /> : <span aria-hidden="true" style={{width: "30px", height: "30px", borderRadius: "50%", background: "#E9B8A6", display: "grid", placeItems: "center", fontWeight: "700", fontSize: "13px", color: "#27332F"}}>{profileInitials}</span>}
-{(wide) && (<><span style={{fontSize: "13px", lineHeight: "1.15", textAlign: "left"}}><span style={{display: "block", fontWeight: "600", maxWidth: "150px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}}>{signedIn ? account.name : profileName}</span><span style={{fontFamily: "'DM Mono',monospace", fontSize: "10.5px", letterSpacing: ".06em", color: "#3F6E6A"}}>{signedIn ? (lang === "es" ? "CON GOOGLE" : "SIGNED IN") : lang === "es" ? "INICIAR SESIÓN →" : "SIGN IN →"}</span></span></>)}
+)}
+<H as="button" onClick={openPrefs} aria-haspopup="dialog" style={{minHeight: "48px", display: "flex", alignItems: "center", gap: "8px", border: "2px solid #254D43", background: "#FFFFFF", borderRadius: "12px", padding: "8px 16px", fontSize: "17px", fontWeight: "700", cursor: "pointer", color: "#254D43"}} hover={{background: "#EAF2EB"}}>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+<span>{t.a11y}</span>
 </H>
 </div>
 </div>
@@ -255,53 +265,53 @@ export default function App() {
 {showDisclaimer && (<div data-noprint="" role="note" style={{background: "#F7E7E0", borderBottom: "1px solid #EBD3C8", filter: filt}}>
 <div style={{maxWidth: "1280px", margin: "0 auto", padding: "12px 24px", display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap"}}>
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A3E2B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flex: "none"}}><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>
-<p style={{margin: 0, color: "#5C2E20", fontSize: "15px", flex: "1 1 320px"}}>{t.disclaimerBar} <button onClick={() => openInfo("disclaimer")} style={{background: "none", border: "none", padding: 0, color: "#7A3E2B", fontWeight: "600", textDecoration: "underline", cursor: "pointer", fontSize: "15px"}}>{t.disclaimerMore}</button></p>
-<H as="button" onClick={() => setPref("disclaimerSeen", true)} style={{background: "#FFFEFB", border: "none", borderRadius: "999px", padding: "9px 16px", fontWeight: "600", cursor: "pointer", color: "#7A3E2B", fontSize: "14px"}} hover={{background: "#FBF3EF"}}>{t.dismiss}</H>
+<p style={{margin: 0, color: "#5C2E20", fontSize: "17px", flex: "1 1 320px"}}>{t.disclaimerBar} <button onClick={() => openInfo("disclaimer")} style={{background: "none", border: "none", padding: 0, color: "#7A3E2B", fontWeight: "600", textDecoration: "underline", cursor: "pointer", fontSize: "17px"}}>{t.disclaimerMore}</button></p>
+<H as="button" onClick={() => setPref("disclaimerSeen", true)} style={{background: "#FFFEFB", border: "none", borderRadius: "12px", minHeight: "48px", padding: "9px 18px", fontWeight: "700", cursor: "pointer", color: "#7A3E2B", fontSize: "17px"}} hover={{background: "#FBF3EF"}}>{t.dismiss}</H>
 </div>
 </div>)}
 
 
 {(prefsOpen) && (<>
-<div data-noprint="" onClick={closePrefs} style={{position: "fixed", inset: "0", zIndex: "60", background: "rgba(39,51,47,.32)"}}></div>
-<aside data-noprint="" role="dialog" aria-modal="true" aria-labelledby="prefs-title" style={{position: "fixed", top: "0", right: "0", bottom: "0", width: "min(440px,100vw)", zIndex: "61", background: "#FAF9F6", padding: "28px 28px 40px", overflow: "auto", boxShadow: "-20px 0 60px -20px rgba(37,77,67,.35)", display: "flex", flexDirection: "column", gap: "26px", animation: "cbUp .25s ease"}}>
+<div data-noprint="" onClick={closePrefs} style={{position: "fixed", inset: "0", zIndex: "60", background: "rgba(39,51,47,.45)"}}></div>
+<aside data-noprint="" role="dialog" aria-modal="true" aria-labelledby="prefs-title" style={{position: "fixed", top: "0", right: "0", bottom: "0", left: narrow ? "0" : "auto", width: narrow ? "auto" : "480px", zIndex: "61", background: "#FAF9F6", padding: "24px 24px 40px", overflow: "auto", boxShadow: "-20px 0 60px -20px rgba(37,77,67,.35)", display: "flex", flexDirection: "column", gap: "28px", animation: "cbUp .25s ease"}}>
 <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px"}}>
-<h2 id="prefs-title" style={{margin: "0", fontSize: "26px", letterSpacing: "-.02em", color: "#254D43"}}>Accessibility &amp; preferences</h2>
-<button ref={prefsRef} onClick={closePrefs} aria-label="Close preferences" style={{width: "44px", height: "44px", borderRadius: "50%", border: "1.5px solid #D5DED3", background: "#FFFEFB", cursor: "pointer", display: "grid", placeItems: "center"}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+<h2 id="prefs-title" style={{margin: "0", fontSize: "28px", color: "#254D43"}}>{t.a11y}</h2>
+<button ref={prefsRef} onClick={closePrefs} style={{minHeight: "48px", padding: "8px 18px", borderRadius: "12px", border: "2px solid #254D43", background: "#FFFFFF", cursor: "pointer", fontSize: "17px", fontWeight: "700", color: "#254D43"}}>{lang === "es" ? "Cerrar" : "Close"}</button>
 </div>
-<p style={{margin: "-14px 0 0", color: "#55635E", fontSize: "15px"}}>Changes apply right away and are remembered in this browser.</p>
-<fieldset style={{border: "none", padding: "0", margin: "0", display: "flex", flexDirection: "column", gap: "10px"}}>
-<legend style={{fontWeight: "600", marginBottom: "10px"}}>Text size</legend>
+<fieldset style={{border: "none", padding: "0", margin: "0"}}>
+<legend style={{fontWeight: "700", fontSize: "19px", marginBottom: "10px"}}>{lang === "es" ? "Tamaño del texto" : "Text size"}</legend>
 <div style={{display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "8px"}}>
 {(sizeOpts).map((o, __i) => (<React.Fragment key={__i}>
-<button aria-pressed={o.on} onClick={o.onClick} style={{minHeight: "64px", borderRadius: "14px", border: `2px solid ${o.bd}`, background: o.bg, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "2px"}}><span style={{fontSize: o.fs, fontWeight: "700", lineHeight: "1"}}>Aa</span><span style={{fontSize: "12.5px", color: "#3D4A45"}}>{o.label}</span></button>
+<button aria-pressed={o.on} onClick={o.onClick} style={{minHeight: "76px", borderRadius: "14px", border: `3px solid ${o.on ? "#254D43" : "#B9C6B8"}`, background: o.bg, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "4px"}}><span style={{fontSize: o.fs, fontWeight: "700", lineHeight: "1"}}>Aa</span><span style={{fontSize: "15px", color: "#27332F"}}>{o.label}</span></button>
 </React.Fragment>))}
 </div>
 </fieldset>
-<div style={{display: "flex", flexDirection: "column", gap: "6px"}}>
-{(toggles).map((g, __i) => (<React.Fragment key={__i}>
-<div style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", padding: "14px 16px", background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "16px"}}>
-<span><span style={{display: "block", fontWeight: "600"}}>{g.label}</span><span style={{display: "block", fontSize: "14px", color: "#55635E"}}>{g.desc}</span></span>
-<button role="switch" aria-checked={g.on} aria-label={g.label} onClick={g.onClick} style={{flex: "none", width: "54px", height: "32px", borderRadius: "999px", border: "none", background: g.track, cursor: "pointer", position: "relative", transition: "background .2s"}}><span style={{position: "absolute", top: "4px", left: g.knob, width: "24px", height: "24px", borderRadius: "50%", background: "#FFFEFB", boxShadow: "0 1px 3px rgba(0,0,0,.25)", transition: "left .2s"}}></span></button>
-</div>
-</React.Fragment>))}
-</div>
 <fieldset style={{border: "none", padding: "0", margin: "0"}}>
-<legend style={{fontWeight: "600", marginBottom: "10px"}}>Language</legend>
+<legend style={{fontWeight: "700", fontSize: "19px", marginBottom: "10px"}}>{lang === "es" ? "Idioma" : "Language"}</legend>
 <div style={{display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px"}}>
 {(langOpts).map((l, __i) => (<React.Fragment key={__i}>
-<button aria-pressed={l.on} onClick={l.onClick} style={{minHeight: "52px", borderRadius: "14px", border: `2px solid ${l.bd}`, background: l.bg2, fontWeight: "600", cursor: "pointer"}}>{l.full}</button>
+<button aria-pressed={l.on} lang={l.code} onClick={l.onClick} style={{minHeight: "56px", borderRadius: "14px", border: `3px solid ${l.on ? "#254D43" : "#B9C6B8"}`, background: l.bg2, fontWeight: "700", fontSize: "18px", cursor: "pointer"}}>{l.full}</button>
 </React.Fragment>))}
 </div>
-<p style={{fontSize: "13.5px", color: "#55635E", margin: "10px 0 0"}}>{lang === "es" ? "El español cubre la navegación, los títulos, los avisos y las preguntas sugeridas. Los temas de salud vienen de MedlinePlus en español (NLM). Las traducciones de CareBridge deben ser revisadas por traductores médicos calificados antes de usarse con pacientes." : "Spanish covers navigation, page titles, notices and suggested questions. Health topics load from MedlinePlus en español, published by NLM. CareBridge’s own translations must be reviewed by qualified medical translators before patient use."}</p>
+{lang === "es" && <p style={{fontSize: "15px", color: "#3D4A45", margin: "10px 0 0"}}>Los temas de salud vienen de MedlinePlus en español (NLM). Las demás traducciones de CareBridge todavía no han sido revisadas por un traductor médico.</p>}
 </fieldset>
-<fieldset style={{border: "none", padding: "0", margin: "0"}}>
-<legend style={{fontWeight: "600", marginBottom: "10px"}}>Default reading level</legend>
+<div>
+<label htmlFor="prefs-name" style={{display: "block", fontWeight: "700", fontSize: "19px", marginBottom: "8px"}}>{lang === "es" ? "Su nombre" : "Your name"}</label>
+<div style={{display: "flex", gap: "8px"}}>
+<input id="prefs-name" type="text" maxLength={40} value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveNameDraft()} style={{flex: "1", minWidth: "0", minHeight: "56px", padding: "10px 14px", fontSize: "19px", borderRadius: "12px", border: "2px solid #7F8F88", background: "#FFFFFF"}} />
+<button onClick={saveNameDraft} style={{minHeight: "56px", padding: "8px 18px", borderRadius: "12px", border: "none", background: "#254D43", color: "#FFFFFF", fontWeight: "700", fontSize: "17px", cursor: "pointer"}}>{lang === "es" ? "Guardar" : "Save"}</button>
+</div>
+<p style={{margin: "8px 0 0", fontSize: "15px", color: "#3D4A45"}}>{lang === "es" ? "Se guarda solo en este teléfono o computadora." : "Saved only on this phone or computer."}</p>
+</div>
 <div style={{display: "flex", flexDirection: "column", gap: "8px"}}>
-{(levelOpts).map((o, __i) => (<React.Fragment key={__i}>
-<button aria-pressed={o.on} onClick={o.onClick} style={{textAlign: "left", padding: "12px 16px", borderRadius: "14px", border: `2px solid ${o.bd}`, background: o.bg, cursor: "pointer"}}><span style={{fontWeight: "600"}}>{o.label}</span> <span style={{color: "#55635E", fontSize: "14px"}}>— {o.desc}</span></button>
+{(toggles).map((g, __i) => (<React.Fragment key={__i}>
+<div style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", padding: "14px 16px", background: "#FFFFFF", border: "2px solid #DDE4DB", borderRadius: "16px"}}>
+<span><span style={{display: "block", fontWeight: "700", fontSize: "18px"}}>{g.label}</span><span style={{display: "block", fontSize: "15px", color: "#3D4A45"}}>{g.desc}</span></span>
+<button role="switch" aria-checked={g.on} aria-label={g.label} onClick={g.onClick} style={{flex: "none", width: "60px", height: "36px", borderRadius: "999px", border: "2px solid #254D43", background: g.on ? "#254D43" : "#FFFFFF", cursor: "pointer", position: "relative", transition: "background .2s"}}><span style={{position: "absolute", top: "3px", left: g.on ? "27px" : "3px", width: "26px", height: "26px", borderRadius: "50%", background: g.on ? "#FFFFFF" : "#254D43", transition: "left .2s"}}></span></button>
+</div>
 </React.Fragment>))}
 </div>
-</fieldset>
+<p style={{margin: "0", fontSize: "15px", color: "#3D4A45"}}>{lang === "es" ? "Los cambios se aplican enseguida y se guardan en este navegador." : "Changes apply right away and are remembered in this browser."} <button onClick={goAccount} style={{background: "none", border: "none", padding: "0", color: "#254D43", textDecoration: "underline", cursor: "pointer", fontSize: "15px"}}>{signedIn ? (lang === "es" ? "Cuenta de Google" : "Google account") : (lang === "es" ? "Iniciar sesión con Google (opcional)" : "Sign in with Google (optional)")}</button></p>
 </aside>
 </>)}
 
@@ -324,19 +334,19 @@ export default function App() {
 {page}
 </div>
 
-<footer data-noprint="" style={{background: "#EAF2EB", borderTop: "1px solid #DDE4DB", padding: `44px 24px ${footPad}`, filter: filt}}>
-<div style={{maxWidth: "1280px", margin: "0 auto", display: "flex", flexWrap: "wrap", gap: "28px", justifyContent: "space-between", alignItems: "flex-start"}}>
-<div style={{maxWidth: "420px"}}><div style={{display: "flex", alignItems: "center", gap: "10px"}}><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#254D43"></rect><path d="M7.5 21.5 Q16 8 24.5 21.5" stroke="#A8BFA8" strokeWidth="2.6" fill="none" strokeLinecap="round"></path><circle cx="7.5" cy="21.5" r="2.8" fill="#E9B8A6"></circle><circle cx="24.5" cy="21.5" r="2.8" fill="#FAF9F6"></circle></svg><span style={{fontSize: "18px", fontWeight: "700", letterSpacing: "-.03em", color: "#254D43"}}>Care<span style={{fontWeight: "500", color: "#3F6E6A"}}>Bridge</span></span></div><p style={{margin: "12px 0 0", fontSize: "14.5px", color: "#3D4A45"}}>{lang === "es" ? "La salud explicada a su manera. Un prototipo de educación para pacientes y preparación de citas. No es consejo médico: en una emergencia, llame al 911." : "Healthcare explained your way. A prototype for patient education and visit preparation. Not medical advice — in an emergency, call 911."}</p></div>
-<nav aria-label="Footer" style={{display: "flex", flexWrap: "wrap", gap: "6px"}}>
-{(footLinks).map((f, __i) => (<React.Fragment key={__i}><H as="button" onClick={f.onClick} style={{background: "none", border: "none", padding: "8px 12px", fontWeight: "600", color: "#254D43", cursor: "pointer", borderRadius: "999px", fontSize: "15px"}} hover={{background: "#DCE8DC"}}>{f.label}</H></React.Fragment>))}
+<footer data-noprint="" style={{background: "#EAF2EB", borderTop: "2px solid #DDE4DB", padding: `36px 20px ${footPad}`, filter: filt}}>
+<div style={{maxWidth: "1180px", margin: "0 auto", display: "flex", flexWrap: "wrap", gap: "20px", justifyContent: "space-between", alignItems: "flex-start"}}>
+<p style={{margin: "0", maxWidth: "460px", fontSize: "16px", color: "#2F3B37"}}><strong style={{color: "#254D43"}}>CareBridge</strong> · {lang === "es" ? "La salud explicada a su manera. No es consejo médico. En una emergencia, llame al 911." : "Healthcare explained your way. Not medical advice. In an emergency, call 911."}</p>
+<nav aria-label={lang === "es" ? "Pie de página" : "Footer"} style={{display: "flex", flexWrap: "wrap", gap: "6px"}}>
+{(footLinks).map((f, __i) => (<React.Fragment key={__i}><H as="button" onClick={f.onClick} style={{minHeight: "44px", background: "none", border: "none", padding: "8px 12px", fontWeight: "600", color: "#254D43", textDecoration: "underline", cursor: "pointer", borderRadius: "10px", fontSize: "16px"}} hover={{background: "#DCE8DC"}}>{f.label}</H></React.Fragment>))}
 </nav>
 </div>
 </footer>
 
-{(narrow) && (<>
-<nav data-noprint="" aria-label="Primary" style={{position: "fixed", left: "0", right: "0", bottom: "0", zIndex: "45", background: "rgba(250,249,246,.96)", backdropFilter: "blur(12px)", borderTop: "1px solid #DDE4DB", display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", padding: "6px calc(4px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left))"}}>
+{(narrow && showNav) && (<>
+<nav data-noprint="" aria-label={lang === "es" ? "Principal" : "Main"} style={{position: "fixed", left: "0", right: "0", bottom: "0", zIndex: "45", background: "#FAF9F6", borderTop: "2px solid #DDE4DB", display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", padding: "4px calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left))"}}>
 {(nav).map((n, __i) => (<React.Fragment key={__i}>
-<button aria-current={n.cur} onClick={n.onClick} style={{minHeight: "54px", border: "none", background: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "5px", color: n.fg, fontSize: "12px", fontWeight: n.fw}}><span style={{width: "28px", height: "4px", borderRadius: "9px", background: n.bar}}></span>{n.label}</button>
+<button aria-current={n.cur} onClick={n.onClick} style={{minHeight: "64px", border: "none", borderRadius: "12px", background: n.cur ? "#EAF2EB" : "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "4px", color: n.fg, fontSize: "14px", fontWeight: n.fw, lineHeight: "1.1"}}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={n.icon}></path></svg>{n.label}</button>
 </React.Fragment>))}
 </nav>
 </>)}

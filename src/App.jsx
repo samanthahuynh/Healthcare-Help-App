@@ -15,6 +15,7 @@ import Clinic from "./pages/Clinic.jsx";
 import Start from "./pages/Start.jsx";
 import Landing from "./pages/Landing.jsx";
 import Notebook from "./pages/Notebook.jsx";
+import Documents from "./pages/Documents.jsx";
 import History from "./pages/History.jsx";
 import Login, { Avatar } from "./pages/Login.jsx";
 import { useAuth } from "./lib/auth.js";
@@ -120,7 +121,7 @@ export default function App() {
     { id: "home", path: "/home", label: t.nav.home, match: ["home", "landing"], icon: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
     { id: "understand", path: "/understand", label: t.nav.understand, match: ["understand", "topic", "next", "procedure"], icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" },
     { id: "visit", path: "/visit/1", label: t.nav.visit, match: ["visit"], icon: "M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4" },
-    { id: "notebook", path: "/notebook", label: t.nav.notebook, match: ["notebook", "history"], icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" },
+    { id: "notebook", path: "/notebook", label: t.nav.notebook, match: ["notebook", "history", "documents"], icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" },
   ];
   const nav = NAV.map((n) => {
     const on = n.match.includes(route.name);
@@ -204,6 +205,8 @@ export default function App() {
         return route.param === "carpaltunnelrelease" ? <ReleaseGuide ctx={ctx} /> : <Procedure ctx={ctx} key={route.param} />;
       case "notebook":
         return <Notebook ctx={ctx} />;
+      case "documents":
+        return <Documents ctx={ctx} />;
       case "history":
         return <History ctx={ctx} />;
       case "clinic":

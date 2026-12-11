@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { H } from "../ui/H.jsx";
 import { navigate, openTopic } from "../lib/router.js";
 import { resetAll, update, uid, useStore } from "../data/store.js";
+import { clearDocs } from "../lib/documents.js";
 import { ALL_GUIDES, categoryFor } from "../content/catalog.js";
 import { downloadVisitPdf } from "../lib/pdf.js";
 import { OPTION_ES } from "../lib/visit.js";
@@ -180,6 +181,7 @@ export default function Notebook({ ctx }) {
   const cancelDelete = () => setConfirmDel(false);
   const deleteAll = async () => {
     await resetAll();
+    await clearDocs();
     try {
       sessionStorage.clear();
     } catch {
@@ -195,6 +197,11 @@ export default function Notebook({ ctx }) {
 <main style={{maxWidth: "960px", margin: "0 auto", padding: "36px 20px 120px", animation: "cbUp .35s ease"}}>
 <h1 style={{margin: "0", fontSize: "clamp(32px,5vw,44px)", lineHeight: "1.15", letterSpacing: "-.02em", fontWeight: "700", color: "#254D43"}}>{t.nb.title}</h1>
 <div role="note" style={{marginTop: "20px", display: "flex", gap: "12px", alignItems: "flex-start", background: "#EAF2EB", borderRadius: "18px", padding: "16px 18px", maxWidth: "860px", fontSize: "15px"}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#254D43" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flex: "none", marginTop: "1px"}}><rect width="18" height="11" x="3" y="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg><span>{es ? <>Sus notas se guardan solo en este teléfono o computadora. <strong>No</strong> es un expediente médico seguro: cualquier persona que use este dispositivo podría verlas.</> : <>Your notes are saved only on this phone or computer. This is <strong>not</strong> a secure medical record: anyone who uses this device could see them.</>}</span></div>
+<H as="button" onClick={() => navigate("/documents")} style={{marginTop: "20px", width: "100%", maxWidth: "860px", minHeight: "84px", textAlign: "left", display: "flex", alignItems: "center", gap: "16px", background: "#254D43", color: "#FFFFFF", border: "none", borderRadius: "18px", padding: "16px 20px", cursor: "pointer"}} hover={{background: "#1B3B33"}}>
+<span aria-hidden="true" style={{flex: "none", width: "48px", height: "48px", borderRadius: "14px", background: "rgba(255,255,255,.16)", display: "grid", placeItems: "center"}}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>
+<span style={{flex: "1"}}><span style={{display: "block", fontSize: "21px", fontWeight: "700"}}>{es ? "Mis documentos" : "My documents"}</span><span style={{display: "block", fontSize: "17px", color: "#E4EDE3"}}>{es ? "Guarde papeles de alta, instrucciones y resultados." : "Keep discharge papers, instructions and results."}</span></span>
+<span aria-hidden="true" style={{fontSize: "28px"}}>›</span>
+</H>
 <div role="tablist" aria-label={es ? "Secciones" : "Sections"} style={{display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,230px),1fr))", gap: "8px", marginTop: "28px"}}>
 {(nbTabs).map((b, __i) => (<React.Fragment key={__i}>
 <button role="tab" aria-selected={b.on} onClick={b.onClick} style={{minHeight: "56px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", borderRadius: "14px", padding: "10px 16px", fontSize: "17px", fontWeight: "700", cursor: "pointer", border: `2px solid ${b.on ? "#254D43" : "#B9C6B8"}`, background: b.bg, color: b.fg}}>{b.label}<span style={{fontSize: "12.5px", minWidth: "22px", padding: "1px 7px", borderRadius: "999px", background: b.cBg}}>{b.count}</span></button>
@@ -233,7 +240,7 @@ export default function Notebook({ ctx }) {
 </div>
 <section aria-labelledby="del-h" style={{marginTop: "56px", borderTop: "1px solid #E2E8E0", paddingTop: "28px", maxWidth: "760px"}}>
 <h2 id="del-h" style={{margin: "0", fontSize: "20px", fontWeight: "600"}}>{es ? "Borrar mi información guardada" : "Delete my stored information"}</h2>
-<p style={{margin: "6px 0 14px", color: "#55635E", fontSize: "15.5px"}}>{es ? "Borra de este navegador todas las guías, preguntas, detalles de citas, notas y preferencias guardadas. No se puede deshacer." : "Removes all saved guides, questions, visit details, notes and preferences from this browser. This can’t be undone."}</p>
+<p style={{margin: "6px 0 14px", color: "#55635E", fontSize: "15.5px"}}>{es ? "Borra de este navegador todas las guías, preguntas, detalles de citas, notas, documentos y preferencias guardadas. No se puede deshacer." : "Removes all saved guides, questions, visit details, notes, documents and preferences from this browser. This can’t be undone."}</p>
 {(notConfirming) && (<><H as="button" onClick={askDelete} style={{background: "none", border: "1.5px solid #C97F67", color: "#8A3A22", borderRadius: "999px", padding: "11px 18px", fontWeight: "600", cursor: "pointer"}} hover={{background: "#FBF3EF"}}>{es ? "Borrar todos los datos…" : "Delete all data…"}</H></>)}
 {(confirmDel) && (<><div role="alertdialog" aria-label="Confirm delete" style={{display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center", background: "#F7E7E0", borderRadius: "16px", padding: "14px 16px"}}><span style={{fontWeight: "600", color: "#5C2E20", marginRight: "auto"}}>{es ? "¿Borrar todo lo que guardó CareBridge?" : "Delete everything stored by CareBridge?"}</span><button onClick={cancelDelete} style={{background: "#FFFEFB", border: "none", borderRadius: "999px", padding: "10px 16px", fontWeight: "600", cursor: "pointer"}}>{es ? "Cancelar" : "Cancel"}</button><button onClick={deleteAll} style={{background: "#8A3A22", color: "#FFFEFB", border: "none", borderRadius: "999px", padding: "10px 16px", fontWeight: "600", cursor: "pointer"}}>{es ? "Sí, borrar" : "Yes, delete"}</button></div></>)}
 </section>

@@ -14,6 +14,7 @@ const ICONS = {
   chat: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM9 9h6M9 13h3",
   steps: "M4 17h4v-4h4V9h4V5h4",
   history: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
+  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   bulb: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4",
 };
 const Icon = ({ d, size = 24 }) => (
@@ -45,6 +46,7 @@ export default function Dashboard({ ctx }) {
     { icon: ICONS.notes, title: es ? "Mis notas y preguntas" : "My notes and questions", desc: es ? "Todo lo que guarde, en un solo lugar." : "Everything you save, in one place.", path: "/notebook" },
   ];
   const more = [
+    { icon: ICONS.folder, label: es ? "Mis documentos" : "My documents", desc: es ? "Papeles de alta, instrucciones y resultados." : "Discharge papers, instructions and results.", path: "/documents" },
     { icon: ICONS.steps, label: es ? "Guías de cirugía y recuperación" : "Surgery and recovery guides", desc: es ? "Qué esperar antes, durante y después." : "What to expect before, during and after.", path: "/next" },
     { icon: ICONS.history, label: es ? "Mi historial de salud" : "My health history", desc: es ? "Diagnósticos y pruebas pasadas, explicados." : "Past diagnoses and tests, explained.", path: "/history" },
   ];
@@ -136,7 +138,7 @@ export default function Dashboard({ ctx }) {
         </H>
       </section>
 
-      <ul style={{ listStyle: "none", padding: 0, margin: "16px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,340px),1fr))", gap: "12px" }}>
+      <ul style={{ listStyle: "none", padding: 0, margin: "16px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: "12px" }}>
         {more.map((m) => (
           <li key={m.path} style={{ display: "flex" }}>
             <H as="button" onClick={() => navigate(m.path)} style={{ width: "100%", minHeight: "76px", textAlign: "left", display: "flex", alignItems: "center", gap: "14px", background: "#F1F5EF", border: "none", borderRadius: "18px", padding: "14px 18px", cursor: "pointer", color: GREEN }} hover={{ background: "#E2ECE1" }}>

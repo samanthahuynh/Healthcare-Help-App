@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { H } from "../ui/H.jsx";
 import { navigate } from "../lib/router.js";
 import { LanguageReview } from "../ui/Status.jsx";
 import { reviewStatus } from "../content/review.js";
+import { authConfigured, signInWithGoogle, useAuth } from "../lib/auth.js";
+import { GoogleG } from "./Login.jsx";
 
 const GREEN = "#254D43";
 
@@ -14,6 +16,9 @@ const T = {
     start: "Get started",
     home: "Go to my home page",
     how: "See how it works",
+    google: "Sign in with Google",
+    googleNote: "Have a Google account? Sign in or create your CareBridge account with it. Or get started as a guest, no account needed.",
+    opening: "Opening Google…",
     goalH: "Our goal",
     goal: [
       "Doctor visits can feel rushed, and medical words can be hard to follow. It’s easy to leave an appointment with questions you never got to ask.",
@@ -47,6 +52,9 @@ const T = {
     start: "Empezar",
     home: "Ir a mi página de inicio",
     how: "Ver cómo funciona",
+    google: "Iniciar sesión con Google",
+    googleNote: "¿Tiene cuenta de Google? Úsela para iniciar sesión o crear su cuenta de CareBridge. O empiece como invitado, sin cuenta.",
+    opening: "Abriendo Google…",
     goalH: "Nuestra meta",
     goal: [
       "Las citas médicas pueden sentirse apresuradas y las palabras médicas pueden ser difíciles de entender. Es fácil salir de una cita con preguntas que no alcanzó a hacer.",
@@ -89,6 +97,18 @@ export default function Landing({ ctx, started }) {
   const { lang, prefs } = ctx;
   const t = T[lang] || T.en;
   const go = () => navigate(started ? "/home" : "/start");
+  const auth = useAuth();
+  const signedIn = auth.status === "signedIn";
+  const [busy, setBusy] = useState(false);
+  const google = async () => {
+    setBusy(true);
+    try {
+      await signInWithGoogle("#/start?step=2"); // leaves the page for Google
+    } catch {
+      setBusy(false);
+      navigate("/login");
+    }
+  };
   const scrollHow = () => document.getElementById("how")?.scrollIntoView({ behavior: prefs.reduceMotion ? "auto" : "smooth" });
   const primary = { minHeight: "60px", background: GREEN, color: "#FFFFFF", border: "none", borderRadius: "16px", padding: "14px 28px", fontWeight: 700, fontSize: "20px", cursor: "pointer" };
   const secondary = { minHeight: "60px", background: "#FFFFFF", color: GREEN, border: `2px solid ${GREEN}`, borderRadius: "16px", padding: "12px 24px", fontWeight: 700, fontSize: "19px", cursor: "pointer" };
@@ -104,8 +124,16 @@ export default function Landing({ ctx, started }) {
           {lang === "es" && <LanguageReview review={reviewStatus("ui")} style={{ marginTop: "18px" }} />}
           <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "28px" }}>
             <H as="button" onClick={go} style={primary} hover={{ background: "#1B3B33" }}>{started ? t.home : t.start} →</H>
-            <H as="button" onClick={scrollHow} style={secondary} hover={{ background: "#EAF2EB" }}>{t.how}</H>
+            {!started && !signedIn && authConfigured ? (
+              <H as="button" onClick={google} disabled={busy} style={{ ...secondary, display: "inline-flex", alignItems: "center", gap: "10px", color: "#1F1F1F", border: "2px solid #747775" }} hover={{ background: "#F4F7F2" }}>
+                <GoogleG size={24} />
+                {busy ? t.opening : t.google}
+              </H>
+            ) : (
+              <H as="button" onClick={scrollHow} style={secondary} hover={{ background: "#EAF2EB" }}>{t.how}</H>
+            )}
           </div>
+          {!started && !signedIn && authConfigured && <p style={{ margin: "14px 0 0", fontSize: "17px", color: "#3D4A45", maxWidth: "520px" }}>{t.googleNote}</p>}
         </div>
         <div aria-hidden="true" style={{ background: "#EAF2EB", borderRadius: "28px", padding: "28px", display: "flex", flexDirection: "column", gap: "12px" }}>
           {t.steps.map(([title], i) => (

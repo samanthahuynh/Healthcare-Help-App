@@ -16,7 +16,7 @@ import Start from "./pages/Start.jsx";
 import Landing from "./pages/Landing.jsx";
 import Notebook from "./pages/Notebook.jsx";
 import History from "./pages/History.jsx";
-import Login from "./pages/Login.jsx";
+import Login, { Avatar } from "./pages/Login.jsx";
 import { useAuth } from "./lib/auth.js";
 
 // Text size multipliers. Even the smallest choice is larger than a typical site,
@@ -218,7 +218,7 @@ export default function App() {
   const showDisclaimer = !prefs.disclaimerSeen && !needsStart && !showLanding;
   const goAccount = () => {
     setPrefsOpen(false);
-    navigate("/login", signedIn ? undefined : { next: `#${route.path || "/home"}` });
+    navigate("/login", signedIn || !isSetUp ? undefined : { next: `#${route.path || "/home"}` });
   };
   const [nameDraft, setNameDraft] = useState(profile?.displayName || "");
   useEffect(() => setNameDraft(profile?.displayName || ""), [profile?.displayName]);
@@ -246,7 +246,12 @@ export default function App() {
 </React.Fragment>))}
 </nav>
 </>)}
-<div style={{marginLeft: "auto", display: "flex", alignItems: "center", flexShrink: 0}}>
+<div style={{marginLeft: "auto", display: "flex", alignItems: "center", gap: wide ? "10px" : "6px", flexShrink: 0}}>
+{(!needsStart && route.name !== "login") && (
+<H as="button" onClick={goAccount} aria-label={signedIn ? `${account.name}: ${lang === "es" ? "mi cuenta" : "my account"}` : undefined} style={{minHeight: "48px", display: "flex", alignItems: "center", gap: "8px", border: "2px solid #254D43", background: signedIn ? "#EAF2EB" : "#254D43", color: signedIn ? "#254D43" : "#FFFFFF", borderRadius: "12px", padding: signedIn ? "4px 14px 4px 4px" : "8px 16px", fontSize: "17px", fontWeight: "700", cursor: "pointer"}} hover={{background: signedIn ? "#DDE9DE" : "#1B3B33"}}>
+{signedIn ? <><Avatar profile={account} size={36} />{wide && <span style={{maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}}>{account.firstName}</span>}</> : <span>{lang === "es" ? "Iniciar sesión" : "Sign in"}</span>}
+</H>
+)}
 <H as="button" onClick={openPrefs} aria-haspopup="dialog" style={{minHeight: "48px", display: "flex", alignItems: "center", gap: "8px", border: "2px solid #254D43", background: "#FFFFFF", borderRadius: "12px", padding: "8px 16px", fontSize: "17px", fontWeight: "700", cursor: "pointer", color: "#254D43"}} hover={{background: "#EAF2EB"}}>
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
 <span>{t.a11y}</span>

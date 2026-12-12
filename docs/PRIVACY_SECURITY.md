@@ -22,6 +22,10 @@ storage, which includes the AI answer cache.
 The app does not diagnose anything. It shows MedlinePlus content and organizes
 only the information the user chooses to enter.
 
+### Sharing with a clinic (visit loop)
+
+Nothing is shared unless the person presses "Make the link". The shared content (reason, concerns, up to 8 questions, interpreter request, optional first name; or teach-back answers) is encoded inside the link after the `#`. Browsers do not send that part to the web server, so Netlify never receives it and CareBridge keeps no copy. Anyone holding the link can read it, and every share screen says so. Incoming links are decoded as untrusted data: unknown fields are dropped and text is length-capped (`src/lib/share.js`). Before real patient use, sharing should move to a secure, HIPAA-appropriate channel (for example the clinic's patient portal).
+
 ## Security measures in place
 
 - **No secrets in the frontend.** API keys are read only inside Netlify

@@ -103,6 +103,19 @@ export default function Notebook({ ctx }) {
       })),
       empty: { title: es ? "Aún no hay hojas guardadas." : "No saved visit sheets yet.", body: es ? "Prepare su cita y guarde la hoja aquí." : "Prepare for your visit and save the sheet here.", cta: es ? "Ir a Mi cita" : "Go to My Visit", action: () => navigate("/visit/1") },
     },
+    recaps: {
+      label: es ? "Resúmenes de citas" : "Visit recaps",
+      items: (s.recaps || []).map((r) => ({
+        meta: [r.from === "team" ? (es ? "DE MI EQUIPO DE SALUD" : "FROM MY CARE TEAM") : es ? "MIS NOTAS" : "MY NOTES", r.teachBack?.doneAt ? (es ? "EXPLICADO CON MIS PALABRAS" : "EXPLAINED BACK") : null, r.date ? fmt(`${r.date}T12:00:00`, lang) : null].filter(Boolean).join(" · "),
+        title: r.problem || r.plan || (es ? "Resumen de la cita" : "Visit recap"),
+        note: r.plan && r.problem ? r.plan : "",
+        openLabel: es ? "Abrir" : "Open",
+        onOpen: () => navigate("/after", { id: r.id }),
+        delLabel: es ? "Borrar resumen" : "Delete recap",
+        onDel: () => remove("recaps", r.id),
+      })),
+      empty: { title: es ? "Aún no hay resúmenes." : "No visit recaps yet.", body: es ? "Después de una cita, anote lo que le dijeron o abra el enlace que le envió su clínica." : "After a visit, write down what they told you or open the link your clinic sent.", cta: es ? "Después de mi cita" : "After my visit", action: () => navigate("/after") },
+    },
     care: {
       label: es ? "Instrucciones del equipo" : "Care team notes",
       items: Object.entries(s.careNotes)

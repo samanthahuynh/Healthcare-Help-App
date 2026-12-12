@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { H } from "../ui/H.jsx";
 import { navigate } from "../lib/router.js";
-import { DEMO_CLINIC, MIN_GROUP, SAMPLE_PERIOD, SAMPLE_QUESTION_THEMES, SAMPLE_TILES, SAMPLE_TOPICS } from "../content/clinicDemo.js";
+import { DEMO_CLINIC, MIN_GROUP, SAMPLE_PERIOD, SAMPLE_PRE, SAMPLE_QUESTION_THEMES, SAMPLE_TB, SAMPLE_TILES, SAMPLE_TOPICS } from "../content/clinicDemo.js";
+import { encodePayload } from "../lib/share.js";
+import { REVIEW_AREAS, reviewStatus } from "../content/review.js";
 
 const GREEN = "#254D43";
 const card = { background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "26px", padding: "clamp(20px,3.5vw,32px)" };
@@ -104,8 +106,8 @@ export default function Clinic({ ctx }) {
       doc.setFontSize(13);
       const lines = doc.splitTextToSize(
         es
-          ? "Escanee el código con la cámara de su teléfono para leer información de MedlinePlus en palabras sencillas, en inglés o español, y preparar sus preguntas. Gratis para pacientes. La clínica no ve lo que usted escribe."
-          : "Scan with your phone camera to read MedlinePlus health information in plain words, in English or Spanish, and prepare your questions. Free for patients. Your clinic can't see what you write.",
+          ? "Escanee el código con la cámara de su teléfono para leer información de MedlinePlus en palabras sencillas, en inglés o español, y preparar sus preguntas. Gratis para pacientes. La clínica solo ve lo que usted decida enviarle."
+          : "Scan with your phone camera to read MedlinePlus health information in plain words, in English or Spanish, and prepare your questions. Free for patients. Your clinic sees only what you choose to send.",
         420,
       );
       doc.text(lines, W / 2, 205, { align: "center" });
@@ -212,17 +214,61 @@ export default function Clinic({ ctx }) {
         </section>
       </div>
 
+      <section aria-labelledby="loop-h" style={{ ...card, marginTop: "22px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={mono}>{es ? "Paso 3 · Antes y después de cada cita" : "Step 3 · Before and after each visit"}</div>
+          <SampleBadge es={es} />
+        </div>
+        <h2 id="loop-h" style={{ margin: "8px 0 0", fontSize: "26px", letterSpacing: "-.02em", fontWeight: 600 }}>{es ? "El ciclo de la cita" : "The visit loop"}</h2>
+        <ol style={{ margin: "12px 0 0", paddingLeft: "22px", display: "flex", flexDirection: "column", gap: "8px", fontSize: "16px", maxWidth: "860px" }}>
+          <li>{es ? "Antes: el paciente decide enviarle sus preguntas principales, su motivo y si quiere intérprete. Usted las lee antes de entrar." : "Before: the patient chooses to send you their top questions, their reason for the visit and whether they want an interpreter. You read them before walking in."}</li>
+          <li>{es ? "Después: usted envía un resumen en palabras sencillas, escrito en el idioma del paciente." : "After: you send a plain-language recap, written in the patient’s language."}</li>
+          <li>{es ? "En casa: el paciente lo explica con sus palabras. Si no está seguro de algo, se lo puede avisar." : "At home: the patient explains it back in their own words. Where they’re unsure, they can let you know."}</li>
+        </ol>
+        <p style={{ margin: "10px 0 0", fontSize: "14.5px", color: "#3D4A45", maxWidth: "860px" }}>
+          {es ? "No hay servidor en medio: la información va dentro de un enlace o código QR que la persona decide compartir. Los ejemplos usan pacientes ficticios." : "There’s no server in between: the information travels inside a link or QR code that the person chooses to share. The examples use fictional patients."}
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "16px" }}>
+          <H as="button" onClick={() => navigate("/clinic/view", { d: encodePayload(SAMPLE_PRE) })} style={{ ...btn, minHeight: "48px" }} hover={{ background: "#1B3B33" }}>{es ? "Ver preguntas de muestra antes de la cita" : "See sample questions before a visit"}</H>
+          <H as="button" onClick={() => navigate("/clinic/view", { d: encodePayload(SAMPLE_TB) })} style={{ ...outline, minHeight: "48px" }} hover={{ background: "#EAF2EB" }}>{es ? "Ver una explicación de muestra después de la cita" : "See a sample teach-back after a visit"}</H>
+        </div>
+      </section>
+
+      <section aria-labelledby="lang-h" style={{ ...card, marginTop: "22px" }}>
+        <div style={mono}>{es ? "Acceso al idioma" : "Language access"}</div>
+        <h2 id="lang-h" style={{ margin: "8px 0 0", fontSize: "24px", letterSpacing: "-.02em", fontWeight: 600 }}>{es ? "Estado de revisión del español" : "Spanish review status"}</h2>
+        <p style={{ margin: "6px 0 12px", fontSize: "15px", color: "#3D4A45", maxWidth: "860px" }}>
+          {es ? "CareBridge no usa traducción automática para información de salud. Cada parte muestra quién la revisó, o que la revisión está pendiente." : "CareBridge doesn’t use machine translation for health information. Each part shows who reviewed it, or that review is still pending."}
+        </p>
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "8px" }}>
+          {REVIEW_AREAS.map((a) => {
+            const r = a.source === "nlm" ? null : reviewStatus(a.id);
+            const label = a.source === "nlm" ? (es ? "Publicado por la Biblioteca Nacional de Medicina" : "Published by the National Library of Medicine") : r ? `${es ? "Revisado por" : "Reviewed by"} ${r.reviewer} · ${r.date}` : es ? "Revisión pendiente por un traductor médico" : "Pending review by a medical translator";
+            const ok = a.source === "nlm" || Boolean(r);
+            return (
+              <li key={a.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "6px 12px", alignItems: "center", background: "#F4F7F2", borderRadius: "14px", padding: "12px 14px" }}>
+                <span style={{ fontSize: "15.5px", fontWeight: 600 }}>{a[lang] || a.en}</span>
+                <span style={{ fontSize: "13.5px", fontWeight: 700, borderRadius: "999px", padding: "4px 10px", background: ok ? "#EAF2EB" : "#EFE9D8", color: ok ? GREEN : "#4A3F1E" }}>{label}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <p style={{ margin: "10px 0 0", fontSize: "14px", color: "#3D4A45" }}>
+          {es ? "Los resúmenes que escribe la clínica muestran en qué idioma se escribieron. Si no es el idioma del paciente, la app le pide que solicite una copia o un intérprete." : "Recaps a clinic writes show which language they were written in. If it isn’t the patient’s language, the app tells them to ask for a copy or an interpreter."}
+        </p>
+      </section>
+
       <section aria-labelledby="priv-h" style={{ ...card, marginTop: "22px", background: "#EAF2EB", border: "none" }}>
         <h2 id="priv-h" style={{ margin: 0, fontSize: "22px", fontWeight: 600 }}>{es ? "Lo que una clínica nunca vería" : "What a practice would never see"}</h2>
         <ul style={{ margin: "12px 0 0", paddingLeft: "20px", display: "flex", flexDirection: "column", gap: "6px" }}>
           <li>{es ? "Nombres, fechas de cita o cualquier dato que identifique a un paciente." : "Names, appointment dates or anything that identifies a patient."}</li>
-          <li>{es ? "Lo que los pacientes escriben: inquietudes, preguntas, notas o antecedentes." : "Anything patients type: concerns, questions, notes or history."}</li>
+          <li>{es ? "Lo que los pacientes escriben, a menos que ellos mismos decidan enviárselo (paso 3)." : "Anything patients type, unless they choose to send it to you themselves (Step 3)."}</li>
           <li>{es ? `Grupos de menos de ${MIN_GROUP} personas (se ocultan).` : `Groups smaller than ${MIN_GROUP} people (hidden).`}</li>
         </ul>
         <p style={{ margin: "12px 0 0", fontSize: "14.5px", color: "#3D4A45" }}>
           {es
-            ? "Hoy todo lo que escribe un paciente se queda en su propio navegador. Este resumen muestra el diseño propuesto; aún no está conectado a datos reales."
-            : "Today everything a patient types stays in their own browser. This summary shows the proposed design; it isn’t connected to real data yet."}
+            ? "Hoy todo lo que escribe un paciente se queda en su propio navegador, salvo lo que decida compartir con un enlace. Este resumen muestra el diseño propuesto; aún no está conectado a datos reales."
+            : "Today everything a patient types stays in their own browser, except what they choose to share with a link. This summary shows the proposed design; it isn’t connected to real data yet."}
         </p>
       </section>
     </main>

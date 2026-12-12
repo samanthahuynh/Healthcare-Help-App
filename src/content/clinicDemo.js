@@ -35,3 +35,49 @@ export const SAMPLE_QUESTION_THEMES = [
   { en: "Treatment options", es: "Opciones de tratamiento", value: 16 },
   { en: "Anesthesia", es: "Anestesia", value: 11 },
 ];
+
+// FICTIONAL sample payloads for the visit-loop demo on the clinic page. They open
+// in the same clinic view a real shared link would, marked "sample · fictional".
+// The recap's "problem" line is quoted word for word from MedlinePlus
+// (tests/visitloop.test.js checks it); the rest is a fictional care team's wording.
+export const SAMPLE_PRE = {
+  v: 1,
+  k: "pre",
+  sample: true,
+  lang: "es",
+  name: "Rosa (paciente de muestra)",
+  date: "2027-01-14",
+  time: "09:30",
+  specialty: "Orthopedics",
+  reason: "Se me duermen los dedos de la mano derecha en la noche.",
+  concerns: { when: "Hace unos tres meses, y cada vez más seguido.", daily: "Me cuesta abrir frascos y coser.", worry: "Si voy a necesitar cirugía." },
+  questions: [
+    { t: "¿Qué está causando el adormecimiento?", p: true },
+    { t: "¿Voy a necesitar cirugía?", p: true },
+    { t: "¿Puedo seguir trabajando mientras tanto?", p: false },
+  ],
+  interpreter: "yes",
+  interpreterLang: "Español",
+};
+
+export const SAMPLE_TB = {
+  v: 1,
+  k: "tb",
+  sample: true,
+  lang: "en",
+  name: "Sam (sample patient)",
+  date: "2027-01-14",
+  recapFrom: "team",
+  recap: {
+    problem: "It's a very common condition that happens when a nerve in your wrist becomes squeezed.",
+    plan: "Wear the wrist splint at night.",
+    warning: "Call us if your hand gets weaker or the numbness doesn’t go away.",
+  },
+  answers: {
+    problem: "A nerve in my wrist is getting pinched.",
+    plan: "Wear the brace. I wasn't sure if it's only at night or all day too.",
+    warning: "",
+  },
+  sure: { problem: "sure", plan: "unsure", warning: "notsure" },
+  questions: ["Can you go over what I should do at home, step by step?", "Which signs mean I should call or get help?"],
+};

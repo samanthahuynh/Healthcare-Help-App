@@ -448,6 +448,19 @@ export default function Visit({ ctx }) {
 <section style={{marginTop: "28px", breakInside: "avoid"}}><h2 style={{margin: "0 0 10px", fontSize: "19px", fontWeight: "700", color: "#254D43"}}>{es ? "Notas durante mi cita" : "Notes during my visit"}</h2><div style={{display: "flex", flexDirection: "column"}}><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span><span style={{borderBottom: "1px solid #DDE4DB", height: "34px"}}></span></div></section>
 <footer style={{marginTop: "28px", paddingTop: "14px", borderTop: "1px solid #E2E8E0", fontSize: "12.5px", color: "#55635E"}}>{es ? "Preparado por el paciente con CareBridge. Esta hoja contiene notas escritas por el paciente para conversar y no es un expediente médico ni consejo médico. En una emergencia, llame al 911." : "Prepared by the patient with CareBridge. This sheet contains patient-entered notes for discussion and is not a medical record or medical advice. In an emergency, call 911."}</footer>
 </article>
+<section data-noprint="" aria-labelledby="loop-h" style={{marginTop: "24px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,320px),1fr))", gap: "14px"}}>
+<h2 id="loop-h" style={{position: "absolute", left: "-9999px"}}>{es ? "Antes y después de la cita" : "Before and after the visit"}</h2>
+<div style={{background: "#EAF2EB", borderRadius: "22px", padding: "22px", display: "flex", flexDirection: "column", gap: "10px"}}>
+<h3 style={{margin: "0", fontSize: "22px", color: "#254D43"}}>{es ? "Antes de la cita" : "Before the visit"}</h3>
+<p style={{margin: "0", fontSize: "17px"}}>{es ? "Envíe sus preguntas principales a su clínica para que su médico las lea antes de entrar." : "Send your top questions to your clinic so your doctor can read them before walking in."}</p>
+<H as="button" onClick={() => navigate("/share/1")} style={{marginTop: "auto", alignSelf: "flex-start", minHeight: "56px", background: "#254D43", color: "#FFFFFF", border: "none", borderRadius: "14px", padding: "12px 20px", fontWeight: "700", fontSize: "18px", cursor: "pointer"}} hover={{background: "#1B3B33"}}>{es ? "Enviar a mi clínica" : "Send to my clinic"}</H>
+</div>
+<div style={{background: "#FFFFFF", border: "2px solid #DDE4DB", borderRadius: "22px", padding: "22px", display: "flex", flexDirection: "column", gap: "10px"}}>
+<h3 style={{margin: "0", fontSize: "22px", color: "#254D43"}}>{es ? "Después de la cita" : "After the visit"}</h3>
+<p style={{margin: "0", fontSize: "17px"}}>{es ? "Guarde lo que le dijeron en palabras sencillas y explíquelo con sus palabras." : "Keep what they told you in plain words, then explain it back in your own words."}</p>
+<H as="button" onClick={() => navigate("/after")} style={{marginTop: "auto", alignSelf: "flex-start", minHeight: "56px", background: "#FFFFFF", color: "#254D43", border: "2px solid #254D43", borderRadius: "14px", padding: "10px 20px", fontWeight: "700", fontSize: "18px", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{es ? "Después de mi cita" : "After my visit"}</H>
+</div>
+</section>
 </>)}
 
 <div data-noprint="" style={{display: "flex", justifyContent: "space-between", gap: "12px", marginTop: "24px"}}>

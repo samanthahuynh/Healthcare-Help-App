@@ -26,7 +26,7 @@ If Wi-Fi fails, the patient journey still works: CareBridge shows its saved copy
 | 2 | **Read guide** on Carpal Tunnel Syndrome. Point at the **Source** line under the summary | "Every fact links back to its source and the date we retrieved it." |
 | 3 | Switch **Simple → Detailed** (and **Visual** for the wrist diagram) | "Same source, different depth. Patients choose how much they want." |
 | 4 | **Prepare for my appointment →** | "Reading turns into preparing." |
-| 5 | Enter date, time, specialty **Orthopedics / Hand**, reason "Numbness in my right hand at night (fictional)". Show the validation by clicking **Next** with the date empty first. Step 2: fill one concern and one symptom note | "Patients describe things in their own words. We ask them not to enter their full name." |
+| 5 | Enter date, time, specialty **Bones and joints (orthopedics)**, reason "Numbness in my right hand at night (fictional)". Show the validation by clicking **Next** with the date empty first. Step 2: fill one concern and one symptom note | "Patients describe things in their own words. We ask them not to enter their full name." |
 | 6 | Step 3: tap two **Carpal Tunnel Syndrome** suggestions, write one question, **edit** it, **star** it, move it **up** | "Starred questions go to the top, so the most important thing gets asked first." |
 | 7 | **See my visit sheet → Save to Notebook** | |
 | 8 | **Download PDF** and open the file | "A real PDF: one page, readable on a phone or printed for the visit." |

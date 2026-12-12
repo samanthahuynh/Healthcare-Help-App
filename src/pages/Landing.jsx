@@ -28,7 +28,7 @@ const T = {
     howH: "How it works",
     steps: [
       ["Set it up for you", "Tell us your name, and choose your language and a text size that’s easy to read."],
-      ["Learn in plain words", "Look up a health problem. Read it simply, with pictures, or in full detail."],
+      ["Learn in plain words", "Look up a health problem, from diabetes and heart health to pregnancy, surgery and recovery. Read it simply, or in full detail."],
       ["Write down your questions", "Note what’s been going on and pick the questions that matter most to you."],
       ["Bring your sheet", "Print a one-page visit sheet, or show it on your phone at your appointment."],
     ],
@@ -64,7 +64,7 @@ const T = {
     howH: "Cómo funciona",
     steps: [
       ["Ajústelo a su gusto", "Díganos su nombre y elija su idioma y un tamaño de texto fácil de leer."],
-      ["Aprenda con palabras sencillas", "Busque un problema de salud. Léalo de forma sencilla, con imágenes o en detalle."],
+      ["Aprenda con palabras sencillas", "Busque un problema de salud, desde la diabetes y el corazón hasta el embarazo, la cirugía y la recuperación. Léalo de forma sencilla o en detalle."],
       ["Anote sus preguntas", "Escriba lo que le ha pasado y elija las preguntas más importantes para usted."],
       ["Lleve su hoja", "Imprima una hoja de una página o muéstrela en su teléfono durante la cita."],
     ],

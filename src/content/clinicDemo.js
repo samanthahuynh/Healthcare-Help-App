@@ -5,10 +5,10 @@
 
 export const DEMO_CLINIC = {
   id: "riverside-demo",
-  name: "Riverside Hand & Orthopedic Clinic",
-  short: "Riverside Hand & Ortho",
+  name: "Riverside Community Health Center",
+  short: "Riverside Community Health",
   note: { en: "Fictional clinic for demonstration", es: "Clínica ficticia para la demostración" },
-  topic: { url: "https://medlineplus.gov/carpaltunnelsyndrome.html", title: { en: "Carpal Tunnel Syndrome", es: "Síndrome del túnel carpiano" } },
+  topic: { url: "https://medlineplus.gov/highbloodpressure.html", title: { en: "High Blood Pressure", es: "Presión arterial alta" } },
 };
 
 /** Smallest group the dashboard will show. Smaller counts are hidden. */
@@ -24,10 +24,10 @@ export const SAMPLE_TILES = [
 ];
 
 export const SAMPLE_TOPICS = [
-  { en: "Carpal Tunnel Syndrome", es: "Síndrome del túnel carpiano", value: 38 },
-  { en: "Carpal Tunnel Release guide", es: "Guía de liberación del túnel carpiano", value: 24 },
-  { en: "Hand Injuries and Disorders", es: "Lesiones y enfermedades de la mano", value: 13 },
-  { en: "Wrist Injuries and Disorders", es: "Lesiones y enfermedades de la muñeca", value: 11 },
+  { en: "High Blood Pressure", es: "Presión arterial alta", value: 38 },
+  { en: "Diabetes Type 2", es: "Diabetes tipo 2", value: 24 },
+  { en: "Knee Replacement", es: "Reemplazo de rodilla", value: 13 },
+  { en: "Prenatal Care", es: "Atención prenatal", value: 11 },
 ];
 
 export const SAMPLE_QUESTION_THEMES = [

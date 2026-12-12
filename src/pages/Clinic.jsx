@@ -99,7 +99,7 @@ export default function Clinic({ ctx }) {
       doc.setTextColor(39, 51, 47);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(22);
-      doc.text(es ? "Prepárese para su cita de la mano" : "Get ready for your hand appointment", W / 2, 175, { align: "center" });
+      doc.text(es ? "Prepárese para su próxima cita" : "Get ready for your next appointment", W / 2, 175, { align: "center" });
       doc.setFont("helvetica", "normal");
       doc.setFontSize(13);
       const lines = doc.splitTextToSize(
@@ -170,7 +170,7 @@ export default function Clinic({ ctx }) {
               {qr.status === "error" && <span role="alert" style={{ color: "#8A3A22", fontSize: "14px", padding: "12px", textAlign: "center" }}>{es ? "No se pudo crear el código QR." : "Couldn’t create the QR code."}</span>}
             </div>
             <div style={{ flex: "1 1 200px", minWidth: 0, display: "flex", flexDirection: "column", gap: "10px" }}>
-              <p style={{ margin: 0, fontSize: "15px" }}>{es ? "Los pacientes lo escanean y llegan a una bienvenida de la clínica con la guía del túnel carpiano." : "Patients scan it and land on a clinic welcome page with the carpal tunnel guide."}</p>
+              <p style={{ margin: 0, fontSize: "15px" }}>{es ? "Los pacientes lo escanean y llegan a CareBridge para prepararse para su cita." : "Patients scan it and land on CareBridge to get ready for their appointment."}</p>
               <code style={{ fontSize: "12.5px", background: "#F4F7F2", borderRadius: "10px", padding: "8px 10px", overflowWrap: "anywhere" }}>{url}</code>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                 <H as="button" onClick={flyer} disabled={qr.status !== "done" || busy} style={{ ...btn, opacity: qr.status !== "done" || busy ? 0.6 : 1 }} hover={{ background: "#1B3B33" }}>{busy ? (es ? "Creando…" : "Creating…") : es ? "Descargar volante (PDF)" : "Download flyer (PDF)"}</H>

@@ -14,6 +14,9 @@ export const CATEGORIES = [
   { id: "digestive", en: "Digestive system", es: "Aparato digestivo", groups: ["Digestive System", "Aparato digestivo", "Sistema digestivo"] },
   { id: "endocrine", en: "Hormones & diabetes", es: "Hormonas y diabetes", groups: ["Endocrine System", "Diabetes Mellitus", "Sistema endocrino", "Diabetes"] },
   { id: "mental", en: "Mental health", es: "Salud mental", groups: ["Mental Health and Behavior", "Salud mental y conducta"] },
+  { id: "kidneys", en: "Kidneys & bladder", es: "Riñones y vejiga", groups: ["Kidneys and Urinary System", "Riñones y sistema urinario"] },
+  { id: "pregnancy", en: "Pregnancy & women’s health", es: "Embarazo y salud de la mujer", groups: ["Pregnancy and Reproduction", "Female Reproductive System", "Women", "Embarazo y reproducción", "Aparato reproductor femenino", "Mujeres"] },
+  { id: "eyes", en: "Eyes & vision", es: "Ojos y visión", groups: ["Eyes and Vision", "Ojos y visión"] },
 ];
 
 export const TINTS = ["#DCE8DC", "#F3DCD2", "#E2ECEA", "#EFE9D8", "#E6E1EE", "#DDE8EE", "#F1E3D3", "#E4EBDD"];
@@ -29,15 +32,27 @@ export function tintFor(key = "") {
   return TINTS[h % TINTS.length];
 }
 
+// A mix of common conditions across many kinds of care, so no single specialty
+// leads. Order is the order shown on the Learn page.
 export const FEATURED_TOPICS = [
-  { slug: "carpaltunnelsyndrome", title: { en: "Carpal Tunnel Syndrome", es: "Síndrome del túnel carpiano" }, cat: "bones", url: mp("carpaltunnelsyndrome") },
   { slug: "highbloodpressure", title: { en: "High Blood Pressure", es: "Presión arterial alta" }, cat: "heart", url: mp("highbloodpressure") },
   { slug: "diabetestype2", title: { en: "Diabetes Type 2", es: "Diabetes tipo 2" }, cat: "endocrine", url: mp("diabetestype2") },
+  { slug: "heartfailure", title: { en: "Heart Failure", es: "Insuficiencia cardíaca" }, cat: "heart", url: mp("heartfailure") },
+  { slug: "copd", title: { en: "COPD", es: "EPOC" }, cat: "lungs", url: mp("copd") },
   { slug: "asthma", title: { en: "Asthma", es: "Asma" }, cat: "lungs", url: mp("asthma") },
-  { slug: "migraine", title: { en: "Migraine", es: "Migraña" }, cat: "brain", url: mp("migraine") },
-  { slug: "osteoarthritis", title: { en: "Osteoarthritis", es: "Osteoartritis" }, cat: "bones", url: mp("osteoarthritis") },
-  { slug: "gerd", title: { en: "GERD", es: "Reflujo gastroesofágico" }, cat: "digestive", url: mp("gerd") },
+  { slug: "stroke", title: { en: "Stroke", es: "Accidente cerebrovascular" }, cat: "brain", url: mp("stroke") },
+  { slug: "alzheimersdisease", title: { en: "Alzheimer's Disease", es: "Enfermedad de Alzheimer" }, cat: "brain", url: mp("alzheimersdisease") },
   { slug: "depression", title: { en: "Depression", es: "Depresión" }, cat: "mental", url: mp("depression") },
+  { slug: "anxiety", title: { en: "Anxiety", es: "Ansiedad" }, cat: "mental", url: mp("anxiety") },
+  { slug: "osteoarthritis", title: { en: "Osteoarthritis", es: "Osteoartritis" }, cat: "bones", url: mp("osteoarthritis") },
+  { slug: "osteoporosis", title: { en: "Osteoporosis", es: "Osteoporosis" }, cat: "bones", url: mp("osteoporosis") },
+  { slug: "backpain", title: { en: "Back Pain", es: "Dolor de espalda" }, cat: "bones", url: mp("backpain") },
+  { slug: "carpaltunnelsyndrome", title: { en: "Carpal Tunnel Syndrome", es: "Síndrome del túnel carpiano" }, cat: "bones", url: mp("carpaltunnelsyndrome") },
+  { slug: "chronickidneydisease", title: { en: "Chronic Kidney Disease", es: "Enfermedad renal crónica" }, cat: "kidneys", url: mp("chronickidneydisease") },
+  { slug: "prenatalcare", title: { en: "Prenatal Care", es: "Atención prenatal" }, cat: "pregnancy", url: mp("prenatalcare") },
+  { slug: "cataract", title: { en: "Cataract", es: "Cataratas" }, cat: "eyes", url: mp("cataract") },
+  { slug: "gerd", title: { en: "GERD", es: "Reflujo gastroesofágico" }, cat: "digestive", url: mp("gerd") },
+  { slug: "migraine", title: { en: "Migraine", es: "Migraña" }, cat: "brain", url: mp("migraine") },
 ];
 
 // Procedure & recovery guides, each backed by a MedlinePlus topic.
@@ -49,6 +64,11 @@ export const PROCEDURES = [
   { id: "biopsy", title: { en: "Biopsy", es: "Biopsia" }, kind: { en: "TEST", es: "PRUEBA" }, url: mp("biopsy"), related: [] },
   { id: "endoscopy", title: { en: "Endoscopy", es: "Endoscopia" }, kind: { en: "TEST · SCOPE", es: "PRUEBA · ENDOSCOPIA" }, url: mp("endoscopy"), related: [] },
   { id: "anesthesia", title: { en: "Anesthesia", es: "Anestesia" }, kind: { en: "CARE DURING PROCEDURES", es: "ATENCIÓN DURANTE PROCEDIMIENTOS" }, url: mp("anesthesia"), related: [] },
+  { id: "mammography", title: { en: "Mammography", es: "Mamografía" }, kind: { en: "IMAGING", es: "IMÁGENES" }, url: mp("mammography"), related: [] },
+  { id: "angioplasty", title: { en: "Angioplasty", es: "Angioplastia" }, kind: { en: "HEART PROCEDURE", es: "PROCEDIMIENTO DEL CORAZÓN" }, url: mp("angioplasty"), related: [] },
+  { id: "dialysis", title: { en: "Dialysis", es: "Diálisis" }, kind: { en: "TREATMENT", es: "TRATAMIENTO" }, url: mp("dialysis"), related: ["chronickidneydisease"] },
+  { id: "cesareandelivery", title: { en: "Cesarean Section", es: "Cesárea" }, kind: { en: "SURGERY · BIRTH", es: "CIRUGÍA · PARTO" }, url: mp("cesareandelivery"), related: ["prenatalcare"] },
+  { id: "hysterectomy", title: { en: "Hysterectomy", es: "Histerectomía" }, kind: { en: "SURGERY", es: "CIRUGÍA" }, url: mp("hysterectomy"), related: [] },
   { id: "aftersurgery", title: { en: "After Surgery", es: "Después de una cirugía" }, kind: { en: "RECOVERY", es: "RECUPERACIÓN" }, url: mp("aftersurgery"), related: [] },
 ];
 
@@ -57,8 +77,8 @@ export const slugOf = (url) => (url || "").split("/").pop().replace(/\.html$/, "
 // Words patients often hear. Each is looked up live on MedlinePlus; CareBridge
 // never writes its own definitions.
 export const TERM_SUGGESTIONS = {
-  en: ["Biopsy", "Anesthesia", "Endoscopy", "MRI", "Inflammation", "Hypertension"],
-  es: ["Biopsia", "Anestesia", "Endoscopia", "Resonancia magnética", "Inflamación", "Hipertensión"],
+  en: ["Biopsy", "Anesthesia", "Cholesterol", "Endoscopy", "MRI", "Inflammation", "Hypertension"],
+  es: ["Biopsia", "Anestesia", "Colesterol", "Endoscopia", "Resonancia magnética", "Inflamación", "Hipertensión"],
 };
 
 export const MEDLINEPLUS_SEARCH = (term, lang) =>

@@ -99,13 +99,13 @@ export default function Clinic({ ctx }) {
       doc.setTextColor(39, 51, 47);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(22);
-      doc.text(es ? "Prepárese para su cita de la mano" : "Get ready for your hand appointment", W / 2, 175, { align: "center" });
+      doc.text(es ? "Prepárese para su próxima cita" : "Get ready for your next appointment", W / 2, 175, { align: "center" });
       doc.setFont("helvetica", "normal");
       doc.setFontSize(13);
       const lines = doc.splitTextToSize(
         es
-          ? "Escanee el código con la cámara de su teléfono para leer información de MedlinePlus en palabras sencillas, en inglés o español, y preparar sus preguntas. Gratis para pacientes. La clínica no ve lo que usted escribe."
-          : "Scan with your phone camera to read MedlinePlus health information in plain words, in English or Spanish, and prepare your questions. Free for patients. Your clinic can't see what you write.",
+          ? "Escanee el código con la cámara de su teléfono para leer información de MedlinePlus en palabras sencillas, en inglés o español, y preparar sus preguntas. Gratis para pacientes. La clínica solo ve lo que usted decida enviarle."
+          : "Scan with your phone camera to read MedlinePlus health information in plain words, in English or Spanish, and prepare your questions. Free for patients. Your clinic sees only what you choose to send.",
         420,
       );
       doc.text(lines, W / 2, 205, { align: "center" });
@@ -143,7 +143,7 @@ export default function Clinic({ ctx }) {
 
   return (
     <main style={{ maxWidth: "1180px", margin: "0 auto", padding: "40px 24px 110px", animation: "cbUp .35s ease" }}>
-      <div style={mono}>{es ? "Para clínicas · Demostración" : "For clinics · Demonstration"}</div>
+      <div style={mono}>{es ? "Portal del equipo de salud · Sala de espera" : "Care team portal · Waiting room"}</div>
       <h1 style={{ margin: "10px 0 0", fontSize: "clamp(34px,4.4vw,56px)", lineHeight: "1.03", letterSpacing: "-.04em", fontWeight: "600", color: GREEN }}>
         {es ? "Comparta CareBridge con sus pacientes." : "Share CareBridge with your patients."}
       </h1>
@@ -170,7 +170,7 @@ export default function Clinic({ ctx }) {
               {qr.status === "error" && <span role="alert" style={{ color: "#8A3A22", fontSize: "14px", padding: "12px", textAlign: "center" }}>{es ? "No se pudo crear el código QR." : "Couldn’t create the QR code."}</span>}
             </div>
             <div style={{ flex: "1 1 200px", minWidth: 0, display: "flex", flexDirection: "column", gap: "10px" }}>
-              <p style={{ margin: 0, fontSize: "15px" }}>{es ? "Los pacientes lo escanean y llegan a una bienvenida de la clínica con la guía del túnel carpiano." : "Patients scan it and land on a clinic welcome page with the carpal tunnel guide."}</p>
+              <p style={{ margin: 0, fontSize: "15px" }}>{es ? "Los pacientes lo escanean y llegan a CareBridge para prepararse para su cita." : "Patients scan it and land on CareBridge to get ready for their appointment."}</p>
               <code style={{ fontSize: "12.5px", background: "#F4F7F2", borderRadius: "10px", padding: "8px 10px", overflowWrap: "anywhere" }}>{url}</code>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                 <H as="button" onClick={flyer} disabled={qr.status !== "done" || busy} style={{ ...btn, opacity: qr.status !== "done" || busy ? 0.6 : 1 }} hover={{ background: "#1B3B33" }}>{busy ? (es ? "Creando…" : "Creating…") : es ? "Descargar volante (PDF)" : "Download flyer (PDF)"}</H>
@@ -216,13 +216,13 @@ export default function Clinic({ ctx }) {
         <h2 id="priv-h" style={{ margin: 0, fontSize: "22px", fontWeight: 600 }}>{es ? "Lo que una clínica nunca vería" : "What a practice would never see"}</h2>
         <ul style={{ margin: "12px 0 0", paddingLeft: "20px", display: "flex", flexDirection: "column", gap: "6px" }}>
           <li>{es ? "Nombres, fechas de cita o cualquier dato que identifique a un paciente." : "Names, appointment dates or anything that identifies a patient."}</li>
-          <li>{es ? "Lo que los pacientes escriben: inquietudes, preguntas, notas o antecedentes." : "Anything patients type: concerns, questions, notes or history."}</li>
+          <li>{es ? "Lo que los pacientes escriben, a menos que ellos mismos decidan enviárselo con un enlace." : "Anything patients type, unless they choose to send it to you themselves with a link."}</li>
           <li>{es ? `Grupos de menos de ${MIN_GROUP} personas (se ocultan).` : `Groups smaller than ${MIN_GROUP} people (hidden).`}</li>
         </ul>
         <p style={{ margin: "12px 0 0", fontSize: "14.5px", color: "#3D4A45" }}>
           {es
-            ? "Hoy todo lo que escribe un paciente se queda en su propio navegador. Este resumen muestra el diseño propuesto; aún no está conectado a datos reales."
-            : "Today everything a patient types stays in their own browser. This summary shows the proposed design; it isn’t connected to real data yet."}
+            ? "Hoy todo lo que escribe un paciente se queda en su propio navegador, salvo lo que decida compartir con un enlace. Este resumen muestra el diseño propuesto; aún no está conectado a datos reales."
+            : "Today everything a patient types stays in their own browser, except what they choose to share with a link. This summary shows the proposed design; it isn’t connected to real data yet."}
         </p>
       </section>
     </main>

@@ -2,7 +2,7 @@
 
 export const CONCERN_PROMPTS = [
   { id: "when", label: "When did this start, and has it changed?", ph: "e.g. About three months ago, slowly getting more frequent" },
-  { id: "worse", label: "What makes it better or worse?", ph: "e.g. Worse when typing; better after shaking out my hand" },
+  { id: "worse", label: "What makes it better or worse?", ph: "e.g. Worse when I climb stairs; better after I rest" },
   { id: "tried", label: "What have you already tried?", ph: "e.g. Short breaks at work" },
   { id: "daily", label: "How is it affecting your daily life?", ph: "e.g. Hard to hold my phone or cook" },
   { id: "worry", label: "What worries you most?", ph: "e.g. Whether I'll need surgery" },
@@ -48,4 +48,4 @@ export function formatMonth(ym, lang) {
 export const orderedQuestions = (qs) => [...qs.filter((q) => q.priority), ...qs.filter((q) => !q.priority)];
 
 /** Spanish labels for the appointment type and specialty options (values stay in English). */
-export const OPTION_ES = {"New patient": "Paciente nuevo", "Follow-up": "Seguimiento", "Annual checkup": "Chequeo anual", "Telehealth": "Telesalud", "Test or procedure consult": "Consulta de prueba o procedimiento", "Primary care": "Atención primaria", "Orthopedics / Hand": "Ortopedia / Mano", "Neurology": "Neurología", "Cardiology": "Cardiología", "Gastroenterology": "Gastroenterología", "Endocrinology": "Endocrinología", "Other": "Otra"};
+export const OPTION_ES = {"New patient": "Paciente nuevo", "Follow-up": "Seguimiento", "Annual checkup": "Chequeo anual", "Telehealth": "Telesalud", "Test or procedure consult": "Consulta de prueba o procedimiento", "Primary care": "Atención primaria", "Orthopedics": "Ortopedia", "Orthopedics / Hand": "Ortopedia", "Neurology": "Neurología", "Cardiology": "Cardiología", "Gastroenterology": "Gastroenterología", "Endocrinology": "Endocrinología", "Pulmonology": "Neumología", "Nephrology": "Nefrología", "OB-GYN": "Ginecología y obstetricia", "Mental health": "Salud mental", "Eye care": "Oftalmología", "Surgery": "Cirugía", "Other": "Otra"};

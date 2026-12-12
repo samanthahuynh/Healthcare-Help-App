@@ -35,3 +35,14 @@ describe("first-run state", () => {
     expect(initialsFor("rosa maria lopez")).toBe("RM");
   });
 });
+
+describe("specialty rename", () => {
+  it("moves saved Orthopedics / Hand appointments to Orthopedics", async () => {
+    const { migrateSpecialty, emptyState } = await import("../src/data/store.js");
+    const st = emptyState();
+    st.appointment.specialty = "Orthopedics / Hand";
+    expect(migrateSpecialty(st).appointment.specialty).toBe("Orthopedics");
+    const other = emptyState();
+    expect(migrateSpecialty(other)).toBe(other);
+  });
+});

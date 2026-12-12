@@ -26,7 +26,7 @@ If Wi-Fi fails, the patient journey still works: CareBridge shows its saved copy
 | 2 | **Read guide** on Carpal Tunnel Syndrome. Point at the **Source** line under the summary | "Every fact links back to its source and the date we retrieved it." |
 | 3 | Switch **Simple → Detailed** (and **Visual** for the wrist diagram) | "Same source, different depth. Patients choose how much they want." |
 | 4 | **Prepare for my appointment →** | "Reading turns into preparing." |
-| 5 | Enter date, time, specialty **Orthopedics / Hand**, reason "Numbness in my right hand at night (fictional)". Show the validation by clicking **Next** with the date empty first. Step 2: fill one concern and one symptom note | "Patients describe things in their own words. We ask them not to enter their full name." |
+| 5 | Enter date, time, specialty **Bones and joints (orthopedics)**, reason "Numbness in my right hand at night (fictional)". Show the validation by clicking **Next** with the date empty first. Step 2: fill one concern and one symptom note | "Patients describe things in their own words. We ask them not to enter their full name." |
 | 6 | Step 3: tap two **Carpal Tunnel Syndrome** suggestions, write one question, **edit** it, **star** it, move it **up** | "Starred questions go to the top, so the most important thing gets asked first." |
 | 7 | **See my visit sheet → Save to Notebook** | |
 | 8 | **Download PDF** and open the file | "A real PDF: one page, readable on a phone or printed for the visit." |
@@ -55,8 +55,19 @@ Close with the mission: "Healthcare explained your way."
 | Carpal tunnel release guide | **Real** content, quoted from 3 MedlinePlus pages (a test checks the quotes are verbatim). The wrist diagram is a CareBridge illustration, not to scale |
 | Spanish | MedlinePlus en español content is **real**. CareBridge's own Spanish wording is **not yet reviewed** by a qualified medical translator (recorded in `src/content/review.js`) |
 | Clinic QR code and patient welcome page | **Real** and working. The clinic is **fictional** |
+| Visit loop: send questions to the clinic, clinic recap, teach-back | **Real** and working, with no server: the content travels inside a link or QR code the person chooses to share (after the `#`, so the web host never receives it). The sample patients on the clinic page are **fictional**. The teach-back is not graded; it only shows where the patient feels unsure |
 | Clinic dashboard | **Simulated**. Fictional sample numbers; CareBridge collects no usage data |
 | Google sign-in | Real (Supabase), but it only shows your name; data does not sync |
 | AI "explain in simpler words" | Built but **off** unless an API key is set |
 | Translation API, Supabase data sync, practice subscriptions/billing | **Not built** (plans in `docs/`) |
 | HIPAA compliance, clinical validation, user testing | **Not done**. Don't claim them |
+
+## Visit loop demo (about 90 seconds)
+
+1. My Visit, step 4: **Send to my clinic**. Answer the interpreter question, check the preview, **Make the link for my clinic**, then **Show a QR code**.
+2. Open the link (or scan it): the clinic sees the patient's top questions, reason and interpreter request before walking in.
+3. **Write the recap** in plain words, in the patient's language, and make the patient link.
+4. Open that link as the patient: **Keep it in my notes**, then **Start** the three "explain it back" questions.
+5. Mark one answer "A little unsure", finish, and choose **Let my clinic know**. Opening that link shows the clinic which parts to follow up on.
+
+Two portals: patients use the normal app; care teams use the **Care team portal** (`#/clinic`, or "For care teams" on the first page). Its menu is Home, Open a link, Write a recap and Waiting room (QR code, flyer, sample practice summary). Clinic home has fictional samples of each side (Rosa before, Sam after). The portal has no sign-in and stores nothing.

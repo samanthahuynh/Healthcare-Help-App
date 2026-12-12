@@ -5,10 +5,10 @@
 
 export const DEMO_CLINIC = {
   id: "riverside-demo",
-  name: "Riverside Hand & Orthopedic Clinic",
-  short: "Riverside Hand & Ortho",
+  name: "Riverside Community Health Center",
+  short: "Riverside Community Health",
   note: { en: "Fictional clinic for demonstration", es: "Clínica ficticia para la demostración" },
-  topic: { url: "https://medlineplus.gov/carpaltunnelsyndrome.html", title: { en: "Carpal Tunnel Syndrome", es: "Síndrome del túnel carpiano" } },
+  topic: { url: "https://medlineplus.gov/highbloodpressure.html", title: { en: "High Blood Pressure", es: "Presión arterial alta" } },
 };
 
 /** Smallest group the dashboard will show. Smaller counts are hidden. */
@@ -24,10 +24,10 @@ export const SAMPLE_TILES = [
 ];
 
 export const SAMPLE_TOPICS = [
-  { en: "Carpal Tunnel Syndrome", es: "Síndrome del túnel carpiano", value: 38 },
-  { en: "Carpal Tunnel Release guide", es: "Guía de liberación del túnel carpiano", value: 24 },
-  { en: "Hand Injuries and Disorders", es: "Lesiones y enfermedades de la mano", value: 13 },
-  { en: "Wrist Injuries and Disorders", es: "Lesiones y enfermedades de la muñeca", value: 11 },
+  { en: "High Blood Pressure", es: "Presión arterial alta", value: 38 },
+  { en: "Diabetes Type 2", es: "Diabetes tipo 2", value: 24 },
+  { en: "Knee Replacement", es: "Reemplazo de rodilla", value: 13 },
+  { en: "Prenatal Care", es: "Atención prenatal", value: 11 },
 ];
 
 export const SAMPLE_QUESTION_THEMES = [
@@ -35,3 +35,49 @@ export const SAMPLE_QUESTION_THEMES = [
   { en: "Treatment options", es: "Opciones de tratamiento", value: 16 },
   { en: "Anesthesia", es: "Anestesia", value: 11 },
 ];
+
+// FICTIONAL sample payloads for the visit-loop demo on the clinic page. They open
+// in the same clinic view a real shared link would, marked "sample · fictional".
+// The recap's "problem" line is quoted word for word from MedlinePlus
+// (tests/visitloop.test.js checks it); the rest is a fictional care team's wording.
+export const SAMPLE_PRE = {
+  v: 1,
+  k: "pre",
+  sample: true,
+  lang: "es",
+  name: "Rosa (paciente de muestra)",
+  date: "2027-01-14",
+  time: "09:30",
+  specialty: "Orthopedics",
+  reason: "Se me duermen los dedos de la mano derecha en la noche.",
+  concerns: { when: "Hace unos tres meses, y cada vez más seguido.", daily: "Me cuesta abrir frascos y coser.", worry: "Si voy a necesitar cirugía." },
+  questions: [
+    { t: "¿Qué está causando el adormecimiento?", p: true },
+    { t: "¿Voy a necesitar cirugía?", p: true },
+    { t: "¿Puedo seguir trabajando mientras tanto?", p: false },
+  ],
+  interpreter: "yes",
+  interpreterLang: "Español",
+};
+
+export const SAMPLE_TB = {
+  v: 1,
+  k: "tb",
+  sample: true,
+  lang: "en",
+  name: "Sam (sample patient)",
+  date: "2027-01-14",
+  recapFrom: "team",
+  recap: {
+    problem: "It's a very common condition that happens when a nerve in your wrist becomes squeezed.",
+    plan: "Wear the wrist splint at night.",
+    warning: "Call us if your hand gets weaker or the numbness doesn’t go away.",
+  },
+  answers: {
+    problem: "A nerve in my wrist is getting pinched.",
+    plan: "Wear the brace. I wasn't sure if it's only at night or all day too.",
+    warning: "",
+  },
+  sure: { problem: "sure", plan: "unsure", warning: "notsure" },
+  questions: ["Can you go over what I should do at home, step by step?", "Which signs mean I should call or get help?"],
+};

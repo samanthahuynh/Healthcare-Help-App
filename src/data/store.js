@@ -26,6 +26,9 @@ export function emptyState() {
     careNotes: {}, // procedureId -> text
     // Past diagnoses and tests the user chooses to record. Stays in this browser;
     // only the MedlinePlus match (URL or LOINC code) is ever used to fetch content.
+    // Visit recaps: written by the care team (opened from a link they sent) or by
+    // the person themselves. teachBack holds their "explain it back" answers.
+    recaps: [], // { id, from: "team"|"me", lang, date, clinic, problem, plan, meds, warning, followup, savedAt, teachBack: { answers, sure, doneAt } | null }
     history: [], // { id, kind: "condition"|"test", name, match: {type:"topic", url, title} | {type:"loinc", code, title} | null, when: "YYYY-MM", result, note, createdAt }
   };
 }
@@ -45,6 +48,13 @@ export function stripSampleData(st) {
   };
 }
 
+// "Orthopedics / Hand" was renamed "Orthopedics" when CareBridge broadened
+// beyond hand care. Carry saved appointments over to the new value.
+export function migrateSpecialty(st) {
+  if (st.appointment?.specialty !== "Orthopedics / Hand") return st;
+  return { ...st, appointment: { ...st.appointment, specialty: "Orthopedics" } };
+}
+
 /** Local-only adapter. Same async contract a Supabase adapter would implement. */
 export const localAdapter = {
   async load() {
@@ -53,7 +63,7 @@ export const localAdapter = {
       if (!raw) return emptyState();
       const parsed = JSON.parse(raw);
       if (parsed?.version !== SCHEMA_VERSION) return emptyState();
-      return stripSampleData({ ...emptyState(), ...parsed, prefs: { ...emptyState().prefs, ...parsed.prefs } });
+      return migrateSpecialty(stripSampleData({ ...emptyState(), ...parsed, prefs: { ...emptyState().prefs, ...parsed.prefs } }));
     } catch {
       return emptyState();
     }

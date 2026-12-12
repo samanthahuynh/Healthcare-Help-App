@@ -12,6 +12,11 @@ import Procedures from "./pages/Procedures.jsx";
 import Procedure from "./pages/Procedure.jsx";
 import ReleaseGuide from "./pages/ReleaseGuide.jsx";
 import Clinic from "./pages/Clinic.jsx";
+import ClinicView from "./pages/ClinicView.jsx";
+import ClinicHome from "./pages/ClinicHome.jsx";
+import Share from "./pages/Share.jsx";
+import After, { ReceiveRecap } from "./pages/After.jsx";
+import { decodePayload } from "./lib/share.js";
 import Start from "./pages/Start.jsx";
 import Landing from "./pages/Landing.jsx";
 import Notebook from "./pages/Notebook.jsx";
@@ -109,7 +114,7 @@ export default function App() {
   const hasInfo = Boolean(info);
   const hasToast = Boolean(toast);
 
-  const goHome = () => navigate("/");
+  const goHome = () => navigate(route.name === "clinic" || (route.name === "landing" && prefs.portal === "clinic") ? "/clinic" : "/");
   const rmAttr = String(prefs.reduceMotion);
   // Phones have little width to spare, so the same choice scales a bit less there.
   const zoom = narrow ? 1 + ((SIZES[prefs.textSize] || 1.22) - 1) * 0.6 : SIZES[prefs.textSize] || 1.22;
@@ -117,14 +122,26 @@ export default function App() {
   const toastBottom = narrow ? "96px" : "28px";
   const footPad = narrow ? "120px" : "40px";
 
-  const NAV = [
+  // Two portals share one app: patients (default) and care teams (#/clinic...).
+  const clinicPortal = route.name === "clinic" || (route.name === "landing" && prefs.portal === "clinic");
+  useEffect(() => {
+    if (route.name === "clinic" && prefs.portal !== "clinic") setPref("portal", "clinic");
+  }, [route.name]);
+  const PATIENT_NAV = [
     { id: "home", path: "/home", label: t.nav.home, match: ["home", "landing"], icon: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
     { id: "understand", path: "/understand", label: t.nav.understand, match: ["understand", "topic", "next", "procedure"], icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" },
-    { id: "visit", path: "/visit/1", label: t.nav.visit, match: ["visit"], icon: "M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4" },
+    { id: "visit", path: "/visit/1", label: t.nav.visit, match: ["visit", "share", "after", "recap"], icon: "M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4" },
     { id: "notebook", path: "/notebook", label: t.nav.notebook, match: ["notebook", "history", "documents"], icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" },
   ];
+  const CLINIC_NAV = [
+    { id: "chome", path: "/clinic", label: lang === "es" ? "Inicio" : "Home", match: [""], icon: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
+    { id: "copen", path: "/clinic/open", label: lang === "es" ? "Abrir enlace" : "Open a link", match: ["open", "view"], icon: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" },
+    { id: "crecap", path: "/clinic/recap", label: lang === "es" ? "Resumen" : "Write a recap", match: ["recap"], icon: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" },
+    { id: "ctools", path: "/clinic/tools", label: lang === "es" ? "Sala de espera" : "Waiting room", match: ["tools"], icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z" },
+  ];
+  const NAV = clinicPortal ? CLINIC_NAV : PATIENT_NAV;
   const nav = NAV.map((n) => {
-    const on = n.match.includes(route.name);
+    const on = clinicPortal ? route.name !== "landing" && n.match.includes(route.param) : n.match.includes(route.name);
     return {
       label: n.label,
       icon: n.icon,
@@ -173,10 +190,11 @@ export default function App() {
 
   const footLinks = [
     { key: "about", en: "About CareBridge", es: "Acerca de CareBridge", go: "/about" },
+    clinicPortal ? { key: "portal", en: "Patient portal", es: "Portal del paciente", fn: true } : { key: "portal", en: "For care teams", es: "Para equipos de salud", fn: true },
     { key: "privacy", en: "Privacy", es: "Privacidad" },
     { key: "sources", en: "Sources", es: "Fuentes" },
     { key: "disclaimer", en: "Not medical advice", es: "No es consejo médico" },
-  ].map((f) => ({ label: f[lang] || f.en, onClick: () => (f.go ? navigate(f.go) : openInfo(f.key)) }));
+  ].map((f) => ({ label: f[lang] || f.en, onClick: () => (f.fn ? switchPortal() : f.go ? navigate(f.go) : openInfo(f.key)) }));
 
   const ctx = { lang, t, prefs, wide, narrow, toast: showToast, openInfo, openPrefs, setPref, route, account: signedIn ? account : null };
 
@@ -189,6 +207,7 @@ export default function App() {
   const showLanding = route.name === "about" || (!isSetUp && ["landing", "home"].includes(route.name));
   const page = (() => {
     if (needsStart) return <Start ctx={ctx} />;
+    if (route.name === "landing" && prefs.portal === "clinic") return <ClinicHome ctx={ctx} />;
     if (showLanding) return <Landing ctx={ctx} started={isSetUp} />;
     switch (route.name) {
       case "home":
@@ -210,7 +229,15 @@ export default function App() {
       case "history":
         return <History ctx={ctx} />;
       case "clinic":
-        return <Clinic ctx={ctx} />;
+        if (!route.param) return <ClinicHome ctx={ctx} />;
+        if (route.param === "tools") return <Clinic ctx={ctx} />;
+        return <ClinicView ctx={ctx} key={route.path} />;
+      case "share":
+        return <Share ctx={ctx} />;
+      case "after":
+        return <After ctx={ctx} />;
+      case "recap":
+        return <ReceiveRecap ctx={ctx} payload={decodePayload(route.query.d)} />;
       case "login":
         return <Login ctx={ctx} />;
       default:
@@ -218,7 +245,7 @@ export default function App() {
     }
   })();
 
-  const showDisclaimer = !prefs.disclaimerSeen && !needsStart && !showLanding;
+  const showDisclaimer = !prefs.disclaimerSeen && !needsStart && !showLanding && !clinicPortal;
   const goAccount = () => {
     setPrefsOpen(false);
     navigate("/login", signedIn || !isSetUp ? undefined : { next: `#${route.path || "/home"}` });
@@ -230,27 +257,38 @@ export default function App() {
     setName(nameDraft);
     showToast(lang === "es" ? "Nombre guardado" : "Name saved");
   };
-  const showNav = !needsStart && !(showLanding && !isSetUp);
+  const showNav = clinicPortal || (!needsStart && !(showLanding && !isSetUp));
+  const switchPortal = () => {
+    setPref("portal", clinicPortal ? "patient" : "clinic");
+    navigate(clinicPortal ? "/" : "/clinic");
+  };
 
   return (
 <div data-root="" data-rm={rmAttr} style={{minHeight: "100vh", background: "#FAF9F6", color: "#27332F", fontFamily: "'DM Sans',system-ui,sans-serif", fontSize: "17px", lineHeight: "1.55", zoom: zoom}}>
 <H as="a" href="#main" data-noprint="" style={{position: "absolute", left: "-9999px", top: "8px", background: "#254D43", color: "#FAF9F6", padding: "10px 16px", borderRadius: "10px", zIndex: "100"}} focusStyle={{left: "12px"}}>Skip to main content</H>
 
 <header data-noprint="" style={{position: "sticky", top: "0", zIndex: "40", background: "#FAF9F6", borderBottom: "2px solid #DDE4DB", filter: filt}}>
-<div style={{maxWidth: "1180px", margin: "0 auto", padding: wide ? "12px 24px" : "10px 14px", display: "flex", alignItems: "center", gap: wide ? "16px" : "8px"}}>
+<div style={{maxWidth: "1180px", margin: "0 auto", padding: wide ? "12px 24px" : "10px 14px", display: "flex", flexWrap: clinicPortal ? "wrap" : "nowrap", alignItems: "center", gap: wide ? (clinicPortal ? "8px 16px" : "16px") : "8px"}}>
 <button onClick={goHome} aria-label={lang === "es" ? "CareBridge, inicio" : "CareBridge home"} style={{display: "flex", alignItems: "center", gap: "10px", background: "none", border: "none", cursor: "pointer", padding: "4px", color: "#254D43"}}>
 <svg width="38" height="38" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#254D43"></rect><path d="M7.5 21.5 Q16 8 24.5 21.5" stroke="#A8BFA8" strokeWidth="2.6" fill="none" strokeLinecap="round"></path><circle cx="7.5" cy="21.5" r="2.8" fill="#E9B8A6"></circle><circle cx="24.5" cy="21.5" r="2.8" fill="#FAF9F6"></circle></svg>
 <span className="cb-wordmark" style={{fontSize: "23px", fontWeight: "700", letterSpacing: "-.02em"}}>Care<span style={{fontWeight: "500", color: "#3F6E6A"}}>Bridge</span></span>
 </button>
+{clinicPortal && <span style={{flexShrink: 0, background: "#F3DCD2", color: "#5C2E20", borderRadius: "999px", padding: "4px 10px", fontSize: "13px", fontWeight: 700, whiteSpace: "nowrap"}}>{lang === "es" ? "Equipo de salud" : "Care team"}</span>}
 {(wide && showNav) && (<>
-<nav aria-label={lang === "es" ? "Principal" : "Main"} style={{display: "flex", gap: "4px", marginLeft: "16px"}}>
+<nav aria-label={lang === "es" ? "Principal" : "Main"} style={{display: "flex", gap: "4px", marginLeft: "16px", ...(clinicPortal ? {order: 3, width: "100%", marginLeft: 0} : null)}}>
 {(nav).map((n, __i) => (<React.Fragment key={__i}>
-<H as="button" aria-current={n.cur} onClick={n.onClick} style={{minHeight: "48px", padding: "10px 18px", borderRadius: "12px", border: "none", borderBottom: `4px solid ${n.bar}`, background: n.bg, color: n.fg, fontWeight: n.fw, fontSize: "17px", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{n.label}</H>
+<H as="button" aria-current={n.cur} onClick={n.onClick} style={{minHeight: "48px", whiteSpace: "nowrap", padding: "10px 18px", borderRadius: "12px", border: "none", borderBottom: `4px solid ${n.bar}`, background: n.bg, color: n.fg, fontWeight: n.fw, fontSize: "17px", cursor: "pointer"}} hover={{background: "#EAF2EB"}}>{n.label}</H>
 </React.Fragment>))}
 </nav>
 </>)}
 <div style={{marginLeft: "auto", display: "flex", alignItems: "center", gap: wide ? "10px" : "6px", flexShrink: 0}}>
-{(!needsStart && route.name !== "login") && (
+{(!clinicPortal && wide && showLanding) && (
+<H as="button" onClick={switchPortal} style={{minHeight: "48px", border: "none", background: "transparent", color: "#254D43", borderRadius: "12px", padding: "8px 14px", fontSize: "17px", fontWeight: "700", cursor: "pointer", textDecoration: "underline"}} hover={{background: "#EAF2EB"}}>{lang === "es" ? "Para equipos de salud" : "For care teams"}</H>
+)}
+{(clinicPortal && wide) && (
+<H as="button" onClick={switchPortal} style={{minHeight: "48px", border: "none", background: "transparent", color: "#254D43", borderRadius: "12px", padding: "8px 10px", fontSize: "17px", fontWeight: "700", cursor: "pointer", textDecoration: "underline", whiteSpace: "nowrap"}} hover={{background: "#EAF2EB"}}>{lang === "es" ? "Portal del paciente" : "Patient portal"}</H>
+)}
+{(!clinicPortal && !needsStart && route.name !== "login") && (
 <H as="button" onClick={goAccount} aria-label={signedIn ? `${account.name}: ${lang === "es" ? "mi cuenta" : "my account"}` : undefined} style={{minHeight: "48px", display: "flex", alignItems: "center", gap: "8px", border: "2px solid #254D43", background: signedIn ? "#EAF2EB" : "#254D43", color: signedIn ? "#254D43" : "#FFFFFF", borderRadius: "12px", padding: signedIn ? "4px 14px 4px 4px" : "8px 16px", fontSize: "17px", fontWeight: "700", cursor: "pointer"}} hover={{background: signedIn ? "#DDE9DE" : "#1B3B33"}}>
 {signedIn ? <><Avatar profile={account} size={36} />{wide && <span style={{maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}}>{account.firstName}</span>}</> : <span>{lang === "es" ? "Iniciar sesión" : "Sign in"}</span>}
 </H>

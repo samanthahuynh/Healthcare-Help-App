@@ -46,6 +46,7 @@ export default function Dashboard({ ctx }) {
     { icon: ICONS.notes, title: es ? "Mis notas y preguntas" : "My notes and questions", desc: es ? "Todo lo que guarde, en un solo lugar." : "Everything you save, in one place.", path: "/notebook" },
   ];
   const more = [
+    { icon: ICONS.chat, label: es ? "Después de mi cita" : "After my visit", desc: es ? "Guarde lo que le dijeron y explíquelo con sus palabras." : "Keep what they told you and explain it back.", path: "/after" },
     { icon: ICONS.folder, label: es ? "Mis documentos" : "My documents", desc: es ? "Papeles de alta, instrucciones y resultados." : "Discharge papers, instructions and results.", path: "/documents" },
     { icon: ICONS.steps, label: es ? "Guías de cirugía y recuperación" : "Surgery and recovery guides", desc: es ? "Qué esperar antes, durante y después." : "What to expect before, during and after.", path: "/next" },
     { icon: ICONS.history, label: es ? "Mi historial de salud" : "My health history", desc: es ? "Diagnósticos y pruebas pasadas, explicados." : "Past diagnoses and tests, explained.", path: "/history" },

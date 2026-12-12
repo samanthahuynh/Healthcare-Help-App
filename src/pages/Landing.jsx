@@ -28,7 +28,7 @@ const T = {
     howH: "How it works",
     steps: [
       ["Set it up for you", "Tell us your name, and choose your language and a text size that’s easy to read."],
-      ["Learn in plain words", "Look up a health problem. Read it simply, with pictures, or in full detail."],
+      ["Learn in plain words", "Look up a health problem, from diabetes and heart health to pregnancy, surgery and recovery. Read it simply, or in full detail."],
       ["Write down your questions", "Note what’s been going on and pick the questions that matter most to you."],
       ["Bring your sheet", "Print a one-page visit sheet, or show it on your phone at your appointment."],
     ],
@@ -64,7 +64,7 @@ const T = {
     howH: "Cómo funciona",
     steps: [
       ["Ajústelo a su gusto", "Díganos su nombre y elija su idioma y un tamaño de texto fácil de leer."],
-      ["Aprenda con palabras sencillas", "Busque un problema de salud. Léalo de forma sencilla, con imágenes o en detalle."],
+      ["Aprenda con palabras sencillas", "Busque un problema de salud, desde la diabetes y el corazón hasta el embarazo, la cirugía y la recuperación. Léalo de forma sencilla o en detalle."],
       ["Anote sus preguntas", "Escriba lo que le ha pasado y elija las preguntas más importantes para usted."],
       ["Lleve su hoja", "Imprima una hoja de una página o muéstrela en su teléfono durante la cita."],
     ],
@@ -96,7 +96,14 @@ const ICONS = [
 export default function Landing({ ctx, started }) {
   const { lang, prefs } = ctx;
   const t = T[lang] || T.en;
-  const go = () => navigate(started ? "/home" : "/start");
+  const go = () => {
+    ctx.setPref("portal", "patient");
+    navigate(started ? "/home" : "/start");
+  };
+  const goClinic = () => {
+    ctx.setPref("portal", "clinic");
+    navigate("/clinic");
+  };
   const auth = useAuth();
   const signedIn = auth.status === "signedIn";
   const [busy, setBusy] = useState(false);
@@ -134,6 +141,10 @@ export default function Landing({ ctx, started }) {
             )}
           </div>
           {!started && !signedIn && authConfigured && <p style={{ margin: "14px 0 0", fontSize: "17px", color: "#3D4A45", maxWidth: "520px" }}>{t.googleNote}</p>}
+          <div style={{ marginTop: "22px", paddingTop: "18px", borderTop: "2px solid #DDE4DB", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 16px" }}>
+            <span style={{ fontSize: "18px", color: "#2F3B37" }}>{lang === "es" ? "¿Trabaja en una clínica o consultorio?" : "Work at a clinic or practice?"}</span>
+            <H as="button" onClick={goClinic} style={{ ...secondary, minHeight: "52px", fontSize: "17px", padding: "10px 18px" }} hover={{ background: "#EAF2EB" }}>{lang === "es" ? "Portal del equipo de salud →" : "Care team portal →"}</H>
+          </div>
         </div>
         <div aria-hidden="true" style={{ background: "#EAF2EB", borderRadius: "28px", padding: "28px", display: "flex", flexDirection: "column", gap: "12px" }}>
           {t.steps.map(([title], i) => (

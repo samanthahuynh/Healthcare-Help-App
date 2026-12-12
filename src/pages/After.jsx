@@ -142,7 +142,7 @@ function WriteRecap({ ctx }) {
       </section>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "20px" }}>
         <H as="button" onClick={save} style={{ ...solidBtn, minHeight: "64px", fontSize: "20px" }} hover={{ background: "#1B3B33" }}>{es ? "Guardar" : "Save"}</H>
-        <H as="button" onClick={() => history.back()} style={lineBtn} hover={{ background: "#EAF2EB" }}>{es ? "Cancelar" : "Cancel"}</H>
+        <H as="button" onClick={() => navigate("/after")} style={lineBtn} hover={{ background: "#EAF2EB" }}>{es ? "Cancelar" : "Cancel"}</H>
       </div>
     </main>
   );

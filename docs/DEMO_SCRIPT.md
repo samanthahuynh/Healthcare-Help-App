@@ -70,4 +70,4 @@ Close with the mission: "Healthcare explained your way."
 4. Open that link as the patient: **Keep it in my notes**, then **Start** the three "explain it back" questions.
 5. Mark one answer "A little unsure", finish, and choose **Let my clinic know**. Opening that link shows the clinic which parts to follow up on.
 
-Shortcut: the clinic page (`#/clinic`, Step 3) opens a fictional sample of each side.
+Two portals: patients use the normal app; care teams use the **Care team portal** (`#/clinic`, or "For care teams" on the first page). Its menu is Home, Open a link, Write a recap and Waiting room (QR code, flyer, sample practice summary). Clinic home has fictional samples of each side (Rosa before, Sam after). The portal has no sign-in and stores nothing.

@@ -96,7 +96,14 @@ const ICONS = [
 export default function Landing({ ctx, started }) {
   const { lang, prefs } = ctx;
   const t = T[lang] || T.en;
-  const go = () => navigate(started ? "/home" : "/start");
+  const go = () => {
+    ctx.setPref("portal", "patient");
+    navigate(started ? "/home" : "/start");
+  };
+  const goClinic = () => {
+    ctx.setPref("portal", "clinic");
+    navigate("/clinic");
+  };
   const auth = useAuth();
   const signedIn = auth.status === "signedIn";
   const [busy, setBusy] = useState(false);
@@ -134,6 +141,10 @@ export default function Landing({ ctx, started }) {
             )}
           </div>
           {!started && !signedIn && authConfigured && <p style={{ margin: "14px 0 0", fontSize: "17px", color: "#3D4A45", maxWidth: "520px" }}>{t.googleNote}</p>}
+          <div style={{ marginTop: "22px", paddingTop: "18px", borderTop: "2px solid #DDE4DB", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 16px" }}>
+            <span style={{ fontSize: "18px", color: "#2F3B37" }}>{lang === "es" ? "¿Trabaja en una clínica o consultorio?" : "Work at a clinic or practice?"}</span>
+            <H as="button" onClick={goClinic} style={{ ...secondary, minHeight: "52px", fontSize: "17px", padding: "10px 18px" }} hover={{ background: "#EAF2EB" }}>{lang === "es" ? "Portal del equipo de salud →" : "Care team portal →"}</H>
+          </div>
         </div>
         <div aria-hidden="true" style={{ background: "#EAF2EB", borderRadius: "28px", padding: "28px", display: "flex", flexDirection: "column", gap: "12px" }}>
           {t.steps.map(([title], i) => (

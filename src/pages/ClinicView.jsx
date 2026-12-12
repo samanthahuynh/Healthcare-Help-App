@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { H } from "../ui/H.jsx";
-import { navigate } from "../lib/router.js";
 import { CONCERN_PROMPTS, CONCERN_PROMPTS_ES, OPTION_ES, formatDate, formatTime } from "../lib/visit.js";
 import { RECAP_FIELDS, TEACHBACK_ITEMS, decodePayload, flaggedItems, plainLanguageHints, shareLink } from "../lib/share.js";
 import ShareLink, { lineBtn, solidBtn } from "../ui/ShareLink.jsx";
 import { SURE, TEACHBACK } from "./After.jsx";
 import { RECAP_LABELS } from "../ui/Recap.jsx";
+import { OpenLink } from "./ClinicHome.jsx";
 
 const GREEN = "#254D43";
 const card = { background: "#FFFEFB", border: "1px solid #E2E8E0", borderRadius: "26px", padding: "clamp(20px,3.5vw,32px)" };
@@ -28,6 +28,16 @@ export default function ClinicView({ ctx }) {
   const es = lang === "es";
   const p = route.param === "view" ? decodePayload(route.query.d) : null;
 
+  if (route.param === "open") {
+    return (
+      <Shell es={es}>
+        <section style={card}>
+          <h1 style={{ margin: "0 0 16px", fontSize: "32px", color: GREEN }}>{es ? "Abrir lo que envió un paciente" : "Open what a patient sent"}</h1>
+          <OpenLink lang={lang} autoFocus />
+        </section>
+      </Shell>
+    );
+  }
   if (route.param === "recap") return <Shell es={es}><RecapWriter ctx={ctx} patientLang={route.query.lang === "es" ? "es" : "en"} /></Shell>;
   if (!p || p.k === "recap") {
     return (
@@ -35,7 +45,7 @@ export default function ClinicView({ ctx }) {
         <section style={card}>
           <h1 style={{ margin: 0, fontSize: "32px", color: GREEN }}>{es ? "Este enlace no se pudo abrir" : "This link couldn’t be opened"}</h1>
           <p style={{ fontSize: "18px" }}>{es ? "Puede que esté incompleto o que no sea un enlace de CareBridge para clínicas." : "It may be incomplete, or it isn’t a CareBridge link for clinics."}</p>
-          <H as="button" onClick={() => navigate("/clinic")} style={solidBtn} hover={{ background: "#1B3B33" }}>{es ? "Ir a la página para clínicas" : "Go to the clinic page"}</H>
+          <OpenLink lang={lang} />
         </section>
       </Shell>
     );

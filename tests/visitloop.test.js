@@ -91,3 +91,14 @@ describe("honesty", () => {
     expect(recapLanguageNote({ from: "me", lang: "en" }, "es").tone).toBe("plain");
   });
 });
+
+describe("care team portal", async () => {
+  const { codeFromPaste } = await import("../src/pages/ClinicHome.jsx");
+  it("finds the shared code in a pasted link or a bare code", () => {
+    const code = encodePayload(SAMPLE_TB);
+    expect(codeFromPaste(`  https://carebrdge.netlify.app/#/clinic/view?d=${code} `)).toBe(code);
+    expect(codeFromPaste(`carebrdge.netlify.app/#/recap?d=${code}`)).toBe(code);
+    expect(codeFromPaste(code)).toBe(code);
+    expect(codeFromPaste("hello")).toBe("");
+  });
+});
